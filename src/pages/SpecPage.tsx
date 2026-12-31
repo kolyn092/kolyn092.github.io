@@ -10,7 +10,7 @@ const ACC_ORDER = ['목걸이', '귀걸이', '반지', '팔찌', '인장', '성�
 const rankOf = (order: string[], slot: string) => { const i = order.findIndex((s) => slot.includes(s)); return i < 0 ? order.length : i; };
 const isAcc = (x: Gear) => rankOf(ACC_ORDER, x.slot) < ACC_ORDER.length;
 
-type Tab = '장비' | '원정대' | '스킬';
+type Tab = '장비' | '스킬' | '원정대';
 
 /** 탭을 오가도 보던 캐릭터를 기억한다. */
 let lastName = '';
@@ -110,7 +110,7 @@ function SpecView({ spec: s, at, tab, onTab, roster }: { spec: Spec; at: number;
         </div>
       </header>
 
-      <div className="tabs" role="group" aria-label="보여줄 정보">{(['장비', '원정대', '스킬'] as const).map((x) => (
+      <div className="tabs" role="group" aria-label="보여줄 정보">{(['장비', '스킬', '원정대'] as const).map((x) => (
         <button type="button" key={x} aria-pressed={tab === x} onClick={() => onTab(x)}>{x}</button>
       ))}</div>
 
