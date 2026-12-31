@@ -149,7 +149,10 @@ function SpecView({ spec: s, at }: { spec: Spec; at: number }) {
             ))}</ul>)}</div>
           </section>}
 
-          {s.skills.length > 0 && <section className="card"><h2>스킬</h2><ul className="skills">{s.skills.map((x) => (
+          {s.skills.length > 0 && <section className="card"><div className="skhead"><h2>스킬</h2>
+            {/* 공식 홈페이지는 다른 사이트의 요청을 막아 코드를 직접 받아올 수 없다. */}
+            <a className="codelink" href={`https://lostark.game.onstove.com/Profile/Character/${encodeURIComponent(s.name)}`} target="_blank" rel="noreferrer">스킬 코드 복사하러 가기</a>
+            <small>열린 공식 전투정보실에서 "스킬 코드"를 누르세요.</small></div><ul className="skills">{s.skills.map((x) => (
             <li key={x.name}><Img src={x.icon} /><p><b>{x.name}</b><small>{x.tripods.join(', ')}</small></p><span>Lv.{x.level}</span></li>
           ))}</ul></section>}
         </div>
