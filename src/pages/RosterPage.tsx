@@ -91,9 +91,13 @@ function Row({ c, mode, goldFull }: { c: Character; mode: Mode; goldFull: boolea
   const picks = recommend(power, mode, c.gold);
   const next = nextTier(power, mode);
   return (
-    <li className={c.gold ? 'char gold' : 'char'}>
+    <li className={c.gold ? 'char gold' : 'char'} onClick={(e) => {
+      // 입력칸과 펼친 내용은 빼고 줄 어디를 눌러도 펼친다. 글자를 끌어 선택한 때는 그대로 둔다.
+      if ((e.target as Element).closest('input, label, .detail') || getSelection()?.toString()) return;
+      setOpen(!open);
+    }}>
       <div className="who">
-        <strong>{c.name}</strong>
+        <button type="button" className="name" aria-expanded={open}><strong>{c.name}</strong></button>
         <span>{[c.cls, c.itemLevel ? `Lv. ${g(c.itemLevel)}` : ''].filter(Boolean).join(' · ')}</span>
       </div>
       <label className="power">전투력
@@ -105,14 +109,14 @@ function Row({ c, mode, goldFull }: { c: Character; mode: Mode; goldFull: boolea
         {picks.map((p) => (
           <div key={p.tier.raid} className="pick">
             <b>{RAID_NAMES[p.tier.raid]} <span className={`lv-${p.tier.level}`}>{p.tier.level}</span></b>
-            <span>{p.mode === 'solo' ? '동료' : '파티'} · {g(p.gold)}G</span>
+            <span>{p.mode === 'solo' ? '동료' : '파티'} · {g(p.gold)}G{p.tradable > 0 && ` (거래 가능 ${g(p.tradable)})`}</span>
           </div>
         ))}
         {picks.length === 0 && <span className="muted">{c.power === null ? '전투력을 입력하면 레이드를 추천합니다' : '전투력 1,000부터 갈 수 있습니다'}</span>}
       </div>
       <div className="flags">
         <label title="골드 획득 캐릭터는 6개까지"><input type="checkbox" checked={c.gold} disabled={!c.gold && goldFull} onChange={(e) => patchCharacter(k, { gold: e.target.checked })} />골드</label>
-        <button type="button" className="link" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? '접기' : '자세히'}</button>
+        <span className="chev" aria-hidden="true" />
       </div>
       {open && (
         <div className="detail">

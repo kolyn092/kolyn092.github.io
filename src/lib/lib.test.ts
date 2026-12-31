@@ -53,6 +53,11 @@ describe('레이드 추천', () => {
   it('파티 모드에서 골드가 같으면 파티로 표시한다', () => {
     expect(recommend(4000, 'party', true).every((p) => p.mode === 'party')).toBe(true);
   });
+  it('골드가 같으면 거래 가능 골드가 많은 레이드를 고른다', () => {
+    // 전투력 5,000: 세르카 마스터, 벨가르딘 하드, 성당 마스터가 모두 50,000G이고 성당만 전액 귀속
+    for (const [mode, gold] of [['party', true], ['solo', true], ['party', false], ['solo', false]] as const)
+      expect(recommend(5000, mode, gold).map((p) => p.tier.raid).sort()).toEqual(['belgardin', 'serka']);
+  });
   it('경계값과 다음 난이도', () => {
     expect(recommend(999, 'party', true)).toEqual([]);
     expect(recommend(1000, 'party', true)).toHaveLength(1);
