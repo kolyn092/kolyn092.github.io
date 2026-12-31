@@ -57,6 +57,7 @@ export function SpecPage() {
 }
 
 function SpecView({ spec: s, at }: { spec: Spec; at: number }) {
+  const [tab, setTab] = useState<'장비' | '스킬'>('장비');
   const stat = (name: string) => s.stats.find((x) => x.name === name)?.value;
   const rest = s.stats.filter((x) => !MAIN_STATS.includes(x.name));
   const gear = s.gear.filter((x) => !isAcc(x)).sort((a, b) => rankOf(GEAR_ORDER, a.slot) - rankOf(GEAR_ORDER, b.slot));
@@ -94,7 +95,18 @@ function SpecView({ spec: s, at }: { spec: Spec; at: number }) {
         </div>
       </header>
 
-      <div className="body">
+      <div className="tabs" role="group" aria-label="보여줄 정보">{(['장비', '스킬'] as const).map((x) => (
+        <button type="button" key={x} aria-pressed={tab === x} onClick={() => setTab(x)}>{x}</button>
+      ))}</div>
+
+      {tab === '스킬' ? (
+        <section className="card"><div className="skhead"><h2>스킬</h2>
+          {/* 공식 홈페이지는 다른 사이트의 요청을 막아 코드를 직접 받아올 수 없다. */}
+          <a className="codelink" href={`https://lostark.game.onstove.com/Profile/Character/${encodeURIComponent(s.name)}`} target="_blank" rel="noreferrer">스킬 코드 복사하러 가기</a>
+          <small>열린 공식 전투정보실에서 "스킬 코드"를 누르세요.</small></div>{s.skills.length === 0 ? <None /> : <ul className="skills">{s.skills.map((x) => (
+          <li key={x.name}><Img src={x.icon} /><p><b>{x.name}</b><small>{x.tripods.join(', ')}</small></p><span>Lv.{x.level}</span></li>
+        ))}</ul>}</section>
+      ) : <div className="body">
         <aside>
           <section className="card"><h2>각인</h2>
             {s.engravings.length === 0 ? <None /> : <ul className="engr">{s.engravings.map((e) => (
@@ -139,24 +151,8 @@ function SpecView({ spec: s, at }: { spec: Spec; at: number }) {
               {sums.length > 0 && <div className="card sums"><h3>옵션 합계</h3><dl>{sums.map((x) => <div key={x.name + x.percent}><dt>{x.name}</dt><dd>+{g(x.value)}{x.percent && '%'}</dd></div>)}</dl></div>}
             </section>
           </div>
-
-          {sides.length > 0 && <section className="card"><h2>아크 그리드 상세</h2>
-            <div className="pair">{sides.map(({ side, cores: list }) => <ul key={side} className={`cores ${side}`}>{list.map((x) => (
-              <li key={x.slot}><More detail={x.detail} head={<>
-                <Img src={x.icon} /><span><small>{x.slot}</small><b className={`gr-${x.grade}`}>{x.name}</b></span>
-                <span className="end"><b>{x.point}P</b><small>젬 {x.active}/{x.gems}</small></span>
-              </>} /></li>
-            ))}</ul>)}</div>
-          </section>}
-
-          {s.skills.length > 0 && <section className="card"><div className="skhead"><h2>스킬</h2>
-            {/* 공식 홈페이지는 다른 사이트의 요청을 막아 코드를 직접 받아올 수 없다. */}
-            <a className="codelink" href={`https://lostark.game.onstove.com/Profile/Character/${encodeURIComponent(s.name)}`} target="_blank" rel="noreferrer">스킬 코드 복사하러 가기</a>
-            <small>열린 공식 전투정보실에서 "스킬 코드"를 누르세요.</small></div><ul className="skills">{s.skills.map((x) => (
-            <li key={x.name}><Img src={x.icon} /><p><b>{x.name}</b><small>{x.tripods.join(', ')}</small></p><span>Lv.{x.level}</span></li>
-          ))}</ul></section>}
         </div>
-      </div>
+      </div>}
       <p className="hint">{new Date(at).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' })}에 불러온 정보입니다. "스펙 보기"를 누르면 새로 불러옵니다.</p>
     </article>
   );
