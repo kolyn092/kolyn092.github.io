@@ -1,21 +1,23 @@
 import { useState } from 'react';
 import { RAID_NAMES } from '../lib/raids';
-import { charKey, listed, plan, raidKey, setCheck, update, useData, type Character, type ListId } from '../lib/store';
-import { WEDNESDAY_TASKS, WEEKLY_TASKS, type Task } from '../lib/tasks';
+import { DEFAULT_TASKS, charKey, listed, plan, raidKey, setCheck, taskKey, tasksOf, update, useData, weeklyLeft, type Character, type ListId } from '../lib/store';
+import { isCurrent, type Task } from '../lib/tasks';
 
 const g = (n: number) => n.toLocaleString('ko-KR');
-const DEFAULTS: Record<ListId, Task[]> = { weekly: WEEKLY_TASKS, wednesday: WEDNESDAY_TASKS };
 
 export function ChecklistPage({ list }: { list: ListId }) {
   const d = useData();
   const [editing, setEditing] = useState(false);
   const chars = [...listed(d)].sort((a, b) => (b.power ?? 0) - (a.power ?? 0));
-  const tasks = d.tasks[list];
+  const tasks = tasksOf(d, list);
   const perChar = tasks.filter((t) => t.scope === 'char');
   const perRoster = tasks.filter((t) => t.scope === 'roster');
+  const groupOf = (t: Task) => t.group ?? (list === 'weekly' ? '원정대' : '직접 추가한 항목');
+  const groups = [...new Set(perRoster.map(groupOf))];
+  const weekly = list === 'wednesday' ? weeklyLeft(d) : [];
   const remove = (t: Task) => update((x) => ({ ...x, tasks: { ...x.tasks, [list]: x.tasks[list].filter((y) => y.id !== t.id) } }));
   const removeButton = (t: Task) => editing && <button type="button" className="remove" aria-label={`${t.label} 삭제`} onClick={() => remove(t)}>삭제</button>;
-  const keyOf = (t: Task, c?: Character) => `${list}|${c ? charKey(c) : d.server}|${t.id}`;
+  const keyOf = (t: Task, c?: Character) => taskKey(d, list, t, c);
 
   const plans = list === 'weekly' ? chars.map((c) => ({ c, picks: plan(d, c) })) : [];
   const allRaids = plans.flatMap((p) => p.picks.map((k) => ({ ...k, key: raidKey(p.c, k.tier.raid) })));
@@ -32,13 +34,14 @@ export function ChecklistPage({ list }: { list: ListId }) {
         <h1>{list === 'weekly' ? '주간 체크리스트' : '로요일 체크리스트'}</h1>
         <button type="button" onClick={() => setEditing(!editing)} aria-pressed={editing}>{editing ? '삭제 끝내기' : '항목 삭제'}</button>
       </div>
-      <p className="lede">{list === 'weekly' ? '수요일 오전 6시에 모두 비워집니다.' : '수요일 초기화 직후에 챙길 일입니다. 다음 주 수요일 오전 6시에 비워집니다.'}</p>
+      <p className="lede">{list === 'weekly' ? '수요일 오전 6시에 모두 비워집니다.' : '매주 끝낼 일과 살 것입니다. 초기화 시각이 따로 적힌 항목은 그때, 나머지는 수요일 오전 6시에 비워집니다.'}</p>
           <div className="progress"><progress max={total || 1} value={done} aria-label="진행" /><p><b>{done}</b>/{total} 완료{list === 'weekly' && allRaids.length > 0 && <> · 받은 골드 <b>{g(earned)}G</b>, 남은 골드 {g(left)}G</>}</p></div>
-          {perRoster.length > 0 && (
-            <section><h2>원정대</h2>
-              <ul className="tasks">{perRoster.map((t) => <li key={t.id}><Check t={t} k={keyOf(t)} n={d.checks[keyOf(t)] ?? 0} withLabel />{removeButton(t)}</li>)}</ul>
+          {weekly.length > 0 && <p className="left"><a href="#/weekly">주간 체크리스트</a>에 남은 일: {weekly.join(', ')}</p>}
+          {groups.map((name) => (
+            <section key={name}><h2>{name}</h2>
+              <ul className="tasks">{perRoster.filter((t) => groupOf(t) === name).map((t) => <li key={t.id}><Check t={t} k={keyOf(t)} n={d.checks[keyOf(t)] ?? 0} withLabel />{removeButton(t)}</li>)}</ul>
             </section>
-          )}
+          ))}
           <section><h2>캐릭터</h2>
             {chars.length === 0
               ? <p className="empty"><a href="#/">원정대</a>에서 캐릭터를 불러오면 캐릭터별 항목이 나옵니다.</p>
@@ -87,7 +90,7 @@ function AddTask({ list }: { list: ListId }) {
   const d = useData();
   const tasks = d.tasks[list];
   const add = (more: Task[]) => update((x) => ({ ...x, tasks: { ...x.tasks, [list]: [...x.tasks[list], ...more] } }));
-  const missing = DEFAULTS[list].filter((t) => !tasks.some((x) => x.id === t.id));
+  const missing = DEFAULT_TASKS[list].filter((t) => isCurrent(t, Date.now()) && !tasks.some((x) => x.id === t.id));
   return (
     <section>
       <h2>항목 추가</h2>
