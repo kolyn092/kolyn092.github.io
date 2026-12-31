@@ -183,10 +183,26 @@ const MAX_ENGRAVING = 7;
 
 const isDone = (x: { point: number; max: number }) => x.max > 0 && x.point >= x.max;
 
+/** 왼쪽에서 수집품을 고르면 오른쪽에 그 목록이 나온다. 처음에는 덜 모은 것부터 보여 준다. */
 function Collectibles({ spec: s }: { spec: Spec }) {
+  const [picked, setPicked] = useState('');
+  const split = useRef<HTMLDivElement>(null);
+  /** 좁은 화면에서는 목록이 아래에 있어 고르면 그리로 내려간다. */
+  const pick = (name: string) => {
+    setPicked(name);
+    if (matchMedia('(max-width: 900px)').matches) requestAnimationFrame(() => split.current?.lastElementChild?.scrollIntoView({ block: 'start' }));
+  };
+  const c = s.collectibles.find((x) => x.name === picked) ?? s.collectibles.find((x) => !isDone(x)) ?? s.collectibles[0];
   return <>
-    <section className="card collect"><h2>수집품{s.collectibles.length > 0 && <small>{s.collectibles.length}종 중 {s.collectibles.filter(isDone).length}종 완료</small>}</h2>
-      {s.collectibles.length === 0 ? <None /> : <ul>{s.collectibles.map((c) => <li key={c.name}><CollectCard c={c} /></li>)}</ul>}
+    <section className="card collect"><h2>수집품{c && <small>{s.collectibles.length}종 중 {s.collectibles.filter(isDone).length}종 완료</small>}</h2>
+      {!c ? <None /> : <div className="split" ref={split}>
+        <ul className="kinds">{s.collectibles.map((x) => (
+          <li key={x.name}><button type="button" aria-pressed={x === c} onClick={() => pick(x.name)}>
+            <Img src={x.icon} /><span className="grow"><span className="cline"><b>{x.name}</b><span>{g(x.point)}<small> / {g(x.max)}</small></span></span><Bar x={x} /></span>
+          </button></li>
+        ))}</ul>
+        <CollectList key={c.name} c={c} />
+      </div>}
     </section>
     {s.tendencies.length > 0 && <section className="card collect"><h2>성향</h2>
       <ul className="tend">{s.tendencies.map((t) => <li key={t.name}><p><b>{t.name}</b><span>{g(t.point)}{t.max > 0 && <small> / {g(t.max)}</small>}</span></p><Bar x={t} /></li>)}</ul>
@@ -194,25 +210,19 @@ function Collectibles({ spec: s }: { spec: Spec }) {
   </>;
 }
 
-const Bar = ({ x }: { x: { point: number; max: number } }) => <span className={isDone(x) ? 'bar full' : 'bar'} aria-hidden="true"><i style={{ width: `${x.max > 0 ? Math.min(100, (x.point / x.max) * 100) : 0}%` }} /></span>;
-
-function CollectCard({ c }: { c: Collectible }) {
-  const left = c.parts.filter((x) => !isDone(x));
-  const got = c.parts.filter(isDone);
-  const head = <>
-    <Img src={c.icon} />
-    <span className="grow"><span className="cline"><b>{c.name}</b><span>{g(c.point)}<small> / {g(c.max)}</small></span></span><Bar x={c} />
-      <small>{isDone(c) ? '모두 모음' : `${g(c.max - c.point)}개 남음`}</small></span>
-  </>;
-  if (c.parts.length === 0) return <div className="row1">{head}</div>;
-  const items = (list: typeof c.parts) => <ul className="parts">{list.map((x, i) => <li key={i}>{x.name}{x.max > 1 && <small> {x.point}/{x.max}</small>}</li>)}</ul>;
-  return <details><summary className="row1">{head}</summary>
-    <div className="tip">
-      {left.length > 0 && <div className="todo"><h3>아직 못 모은 것 {left.length}</h3>{items(left)}</div>}
-      {got.length > 0 && <div><h3>모은 것 {got.length}</h3>{items(got)}</div>}
+function CollectList({ c }: { c: Collectible }) {
+  const items = [...c.parts.filter((x) => !isDone(x)), ...c.parts.filter(isDone)];
+  return (
+    <div className="parts" role="region" aria-label={c.name}>
+      <h3>{c.name}<small>{isDone(c) ? '모두 모음' : `${g(c.max - c.point)}개 남음`}</small></h3>
+      {items.length === 0 ? <None /> : <ul tabIndex={0}>{items.map((x, i) => (
+        <li key={i} className={isDone(x) ? '' : 'miss'}><span>{x.name}</span><small>{x.max > 1 ? `${g(x.point)} / ${g(x.max)}` : isDone(x) ? '획득' : '미획득'}</small></li>
+      ))}</ul>}
     </div>
-  </details>;
+  );
 }
+
+const Bar = ({ x }: { x: { point: number; max: number } }) => <span className={isDone(x) ? 'bar full' : 'bar'} aria-hidden="true"><i style={{ width: `${x.max > 0 ? Math.min(100, (x.point / x.max) * 100) : 0}%` }} /></span>;
 
 const None = () => <p className="muted">정보 없음</p>;
 
