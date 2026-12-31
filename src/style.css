@@ -195,8 +195,6 @@ label > input:not([type=checkbox], [type=radio]), label > select { display: bloc
 .big { display: flex; flex-wrap: wrap; gap: .5rem 3rem; padding-top: .7rem; border-top: 1px solid var(--line); }
 .big dd { font-size: 1.5rem; line-height: 1.25; font-weight: 750; }
 .big div:first-child dd { color: var(--accent); }
-.strip { display: grid; grid-template-columns: repeat(4, 1fr); padding: .6rem .9rem; border-radius: 6px; background: #1b1e28; }
-.strip dd { font-weight: 700; }
 .facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .25rem 1rem; }
 .facts div { display: flex; gap: .5rem; align-items: baseline; }
 .facts dd { font-weight: 600; font-size: .92rem; }

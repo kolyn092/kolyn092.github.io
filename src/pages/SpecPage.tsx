@@ -73,7 +73,6 @@ export function SpecPage() {
 }
 
 function SpecView({ spec: s, at, tab, onTab, roster }: { spec: Spec; at: number; tab: Tab; onTab: (t: Tab) => void; roster: React.ReactNode }) {
-  const stat = (name: string) => s.stats.find((x) => x.name === name)?.value;
   const rest = s.stats.filter((x) => !MAIN_STATS.includes(x.name));
   const gear = s.gear.filter((x) => !isAcc(x)).sort((a, b) => rankOf(GEAR_ORDER, a.slot) - rankOf(GEAR_ORDER, b.slot));
   const acc = s.gear.filter(isAcc).sort((a, b) => rankOf(ACC_ORDER, a.slot) - rankOf(ACC_ORDER, b.slot));
@@ -98,7 +97,6 @@ function SpecView({ spec: s, at, tab, onTab, roster }: { spec: Spec; at: number;
             <div><dt>전투력</dt><dd>{s.power || '정보 없음'}</dd></div>
             <div><dt>아이템 레벨</dt><dd>{s.itemLevel || '정보 없음'}</dd></div>
           </dl>
-          <dl className="strip">{MAIN_STATS.map((x) => <div key={x}><dt>{x}</dt><dd>{stat(x) ?? '-'}</dd></div>)}</dl>
           <dl className="facts">
             {s.expedition > 0 && <div><dt>원정대 레벨</dt><dd>{s.expedition}</dd></div>}
             {s.level > 0 && <div><dt>전투 레벨</dt><dd>{s.level}</dd></div>}
