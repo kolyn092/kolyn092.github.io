@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import type { FetchedCharacter } from './api';
 import { GOLD_CHARACTERS, bestPicks, recommend, type Mode, type RaidId } from './raids';
-import { WEDNESDAY_TASKS, WEEKLY_TASKS, type Task } from './tasks';
-import { weekIndex } from './week';
+import { WEDNESDAY_TASKS, WEEKLY_TASKS, isCurrent, syncTasks, type Task } from './tasks';
+import { dropExpired, periods, type Periods, type Reset } from './week';
 
 export interface Character extends FetchedCharacter {
   /** 골드 획득 캐릭터(서버마다 6개) */
@@ -21,7 +21,9 @@ export interface Data {
   fetchedAt: number | null;
   mode: Mode;
   tasks: Record<ListId, Task[]>;
-  week: number;
+  /** 이미 보여 준 적이 있는 기본 항목. 새로 생긴 항목만 추가하려고 둔다. */
+  known: string[];
+  periods: Periods;
   /** 횟수. 레이드 항목은 받은 골드를 저장한다. */
   checks: Record<string, number>;
 }
@@ -29,10 +31,13 @@ export interface Data {
 const KEY = 'loa-helper:v2';
 const API_KEY = 'loa-helper:api-key';
 
+export const DEFAULT_TASKS: Record<ListId, Task[]> = { weekly: WEEKLY_TASKS, wednesday: WEDNESDAY_TASKS };
+const KNOWN = Object.values(DEFAULT_TASKS).flat().map((t) => t.id);
+
 const initial = (): Data => ({
   characters: [], server: '', lastSearch: '', fetchedAt: null, mode: 'party',
-  tasks: { weekly: WEEKLY_TASKS, wednesday: WEDNESDAY_TASKS },
-  week: weekIndex(Date.now()), checks: {},
+  tasks: DEFAULT_TASKS, known: KNOWN,
+  periods: periods(Date.now()), checks: {},
 });
 
 const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -41,14 +46,21 @@ const write = (k: string, v: string) => { try { localStorage.setItem(k, v); } ca
 function load(): Data {
   try {
     const raw = read(KEY);
-    if (raw) return { ...initial(), ...(JSON.parse(raw) as Partial<Data>) };
+    if (raw) {
+      const { week, ...s } = JSON.parse(raw) as Partial<Data> & { week?: number };
+      const d = { ...initial(), ...s };
+      // 첫 버전은 수요일 초기화 하나만 week로 저장했다.
+      if (!s.periods && week !== undefined) d.periods = { ...d.periods, week };
+      const sync = (l: ListId) => syncTasks(d.tasks[l], DEFAULT_TASKS[l], s.known);
+      return { ...d, tasks: { weekly: sync('weekly'), wednesday: sync('wednesday') }, known: KNOWN };
+    }
   } catch { /* 깨진 데이터는 버린다 */ }
   return initial();
 }
 
 const rollover = (d: Data): Data => {
-  const week = weekIndex(Date.now());
-  return d.week === week ? d : { ...d, week, checks: {} };
+  const now = periods(Date.now());
+  return (Object.keys(now) as Reset[]).every((r) => d.periods[r] === now[r]) ? d : { ...d, periods: now, checks: dropExpired(d.checks, d.periods, now) };
 };
 
 let data = rollover(load());
@@ -102,6 +114,23 @@ export function plan(d: Data, c: Character) {
   const all = bestPicks(c.power ?? 0, d.mode, c.gold).map((p) => ({ ...p, done: raidKey(c, p.tier.raid) in d.checks }));
   const done = all.filter((p) => p.done);
   return [...done, ...all.filter((p) => !p.done)].slice(0, Math.max(done.length, recommend(c.power ?? 0, d.mode, c.gold).length));
+}
+
+export const taskKey = (d: Data, list: ListId, t: Task, c?: Character) =>
+  `${list}${t.reset && t.reset !== 'week' ? `@${t.reset}` : ''}|${c ? charKey(c) : d.server}|${t.id}`;
+export const tasksOf = (d: Data, list: ListId) => d.tasks[list].filter((t) => isCurrent(t, Date.now()));
+
+/** 아직 체크하지 않은 주간 항목 이름. 캐릭터 항목은 남은 개수를 붙인다. */
+export function weeklyLeft(d: Data): string[] {
+  const chars = listed(d);
+  const undone = (t: Task, c?: Character) => (d.checks[taskKey(d, 'weekly', t, c)] ?? 0) < t.count;
+  const raids = chars.flatMap((c) => plan(d, c)).filter((p) => !p.done).length;
+  const tasks = tasksOf(d, 'weekly').flatMap((t) => {
+    if (t.scope === 'roster') return undone(t) ? [t.label] : [];
+    const n = chars.filter((c) => undone(t, c)).length;
+    return n ? [`${t.label} ${n}캐릭터`] : [];
+  });
+  return raids ? [`레이드 ${raids}회`, ...tasks] : tasks;
 }
 
 export const setCheck = (key: string, value: number | null) => update((d) => {

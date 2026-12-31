@@ -107,6 +107,7 @@ label > input:not([type=checkbox], [type=radio]), label > select { display: bloc
 .progress progress::-webkit-progress-bar { background: var(--line); }
 .progress progress::-webkit-progress-value { background: var(--accent); }
 .progress progress::-moz-progress-bar { background: var(--accent); }
+.left { margin-top: 1rem; color: var(--soft); }
 .tasks { display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: 0 2rem; }
 .tasks li { display: flex; align-items: center; justify-content: space-between; gap: .5rem; border-top: 1px solid var(--line); }
 .check { display: flex; align-items: center; gap: .7rem; min-height: 2.75rem; color: var(--text); font-size: 1rem; cursor: pointer; }
