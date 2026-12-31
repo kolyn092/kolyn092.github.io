@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { FetchedCharacter } from './api';
 import { GOLD_CHARACTERS, bestPicks, recommend, type Mode, type RaidId } from './raids';
-import { WEDNESDAY_TASKS, WEEKLY_TASKS, isCurrent, syncTasks, type Task } from './tasks';
+import { DEFAULT_TASKS, syncTasks, type Task } from './tasks';
 import { dropExpired, periods, type Periods, type Reset } from './week';
 
 export interface Character extends FetchedCharacter {
@@ -12,15 +12,13 @@ export interface Character extends FetchedCharacter {
   manual?: boolean;
 }
 
-export type ListId = 'weekly' | 'wednesday';
-
 export interface Data {
   characters: Character[];
   server: string;
   lastSearch: string;
   fetchedAt: number | null;
   mode: Mode;
-  tasks: Record<ListId, Task[]>;
+  tasks: Task[];
   /** 이미 보여 준 적이 있는 기본 항목. 새로 생긴 항목만 추가하려고 둔다. */
   known: string[];
   periods: Periods;
@@ -28,11 +26,12 @@ export interface Data {
   checks: Record<string, number>;
 }
 
-const KEY = 'loa-helper:v2';
+const KEY = 'loa-helper:v3';
+/** 주간과 로요일 목록이 나뉘어 있던 버전 */
+const OLD_KEY = 'loa-helper:v2';
 const API_KEY = 'loa-helper:api-key';
 
-export const DEFAULT_TASKS: Record<ListId, Task[]> = { weekly: WEEKLY_TASKS, wednesday: WEDNESDAY_TASKS };
-const KNOWN = Object.values(DEFAULT_TASKS).flat().map((t) => t.id);
+const KNOWN = DEFAULT_TASKS.map((t) => t.id);
 
 const initial = (): Data => ({
   characters: [], server: '', lastSearch: '', fetchedAt: null, mode: 'party',
@@ -43,16 +42,27 @@ const initial = (): Data => ({
 const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* 저장이 막힌 브라우저에서는 이번 방문 동안만 유지 */ } };
 
+type Stored = Partial<Data> & { week?: number };
+
+/** 두 목록을 하나로 합치고 체크 키의 목록 이름도 맞춘다. */
+function mergeLists({ tasks, checks, ...s }: Omit<Stored, 'tasks'> & { tasks?: Record<'weekly' | 'wednesday', Task[]> }): Stored {
+  return {
+    ...s,
+    ...(tasks && { tasks: [...tasks.weekly, ...tasks.wednesday] }),
+    checks: Object.fromEntries(Object.entries(checks ?? {}).map(([k, v]) => [k.replace(/^wednesday(?=[@|])/, 'weekly'), v])),
+  };
+}
+
 function load(): Data {
   try {
     const raw = read(KEY);
-    if (raw) {
-      const { week, ...s } = JSON.parse(raw) as Partial<Data> & { week?: number };
+    const old = raw ? null : read(OLD_KEY);
+    if (raw || old) {
+      const { week, ...s }: Stored = raw ? JSON.parse(raw) : mergeLists(JSON.parse(old!));
       const d = { ...initial(), ...s };
       // 첫 버전은 수요일 초기화 하나만 week로 저장했다.
       if (!s.periods && week !== undefined) d.periods = { ...d.periods, week };
-      const sync = (l: ListId) => syncTasks(d.tasks[l], DEFAULT_TASKS[l], s.known);
-      return { ...d, tasks: { weekly: sync('weekly'), wednesday: sync('wednesday') }, known: KNOWN };
+      return { ...d, tasks: syncTasks(d.tasks, DEFAULT_TASKS, s.known), known: KNOWN };
     }
   } catch { /* 깨진 데이터는 버린다 */ }
   return initial();
@@ -116,22 +126,8 @@ export function plan(d: Data, c: Character) {
   return [...done, ...all.filter((p) => !p.done)].slice(0, Math.max(done.length, recommend(c.power ?? 0, d.mode, c.gold).length));
 }
 
-export const taskKey = (d: Data, list: ListId, t: Task, c?: Character) =>
-  `${list}${t.reset && t.reset !== 'week' ? `@${t.reset}` : ''}|${c ? charKey(c) : d.server}|${t.id}`;
-export const tasksOf = (d: Data, list: ListId) => d.tasks[list].filter((t) => isCurrent(t, Date.now()));
-
-/** 아직 체크하지 않은 주간 항목 이름. 캐릭터 항목은 남은 개수를 붙인다. */
-export function weeklyLeft(d: Data): string[] {
-  const chars = listed(d);
-  const undone = (t: Task, c?: Character) => (d.checks[taskKey(d, 'weekly', t, c)] ?? 0) < t.count;
-  const raids = chars.flatMap((c) => plan(d, c)).filter((p) => !p.done).length;
-  const tasks = tasksOf(d, 'weekly').flatMap((t) => {
-    if (t.scope === 'roster') return undone(t) ? [t.label] : [];
-    const n = chars.filter((c) => undone(t, c)).length;
-    return n ? [`${t.label} ${n}캐릭터`] : [];
-  });
-  return raids ? [`레이드 ${raids}회`, ...tasks] : tasks;
-}
+export const taskKey = (d: Data, t: Task, c?: Character) =>
+  `weekly${t.reset && t.reset !== 'week' ? `@${t.reset}` : ''}|${c ? charKey(c) : d.server}|${t.id}`;
 
 export const setCheck = (key: string, value: number | null) => update((d) => {
   const checks = { ...d.checks };

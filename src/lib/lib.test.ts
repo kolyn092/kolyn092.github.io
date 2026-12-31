@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { advise, setTable, Solver, type GemState, type Goal } from './gem';
 import { bestPicks, nextTier, recommend } from './raids';
 import { dropExpired, nextReset, periods, weekIndex } from './week';
-import { WEDNESDAY_TASKS, WEEKLY_TASKS, isCurrent, syncTasks } from './tasks';
+import { DEFAULT_TASKS, isCurrent, syncTasks } from './tasks';
 import { cleanKey, fetchRoster } from './api';
 
 const goal = (g: Partial<Goal>): Goal => ({ will: 1, point: 1, core: 2, total: 4, useful: 0, ...g });
@@ -89,9 +89,9 @@ describe('항목별 초기화', () => {
     expect(at(next)[r]).toBe(at(start)[r] + 1);
   });
   it('기간이 바뀐 종류만 비운다', () => {
-    const checks = { 'wednesday|s|mail': 1, 'raid|s/a|serka': 50000, 'wednesday@monday|s|shop-loa': 1, 'wednesday@month|s|p': 1 };
-    expect(Object.keys(dropExpired(checks, at('2027-01-03T12:00:00'), at('2027-01-04T12:00:00')))).toEqual(['wednesday|s|mail', 'raid|s/a|serka', 'wednesday@month|s|p']);
-    expect(Object.keys(dropExpired(checks, at('2027-01-05T12:00:00'), at('2027-01-06T12:00:00')))).toEqual(['wednesday@monday|s|shop-loa', 'wednesday@month|s|p']);
+    const checks = { 'weekly|s|mail': 1, 'raid|s/a|serka': 50000, 'weekly@monday|s|shop-loa': 1, 'weekly@month|s|p': 1 };
+    expect(Object.keys(dropExpired(checks, at('2027-01-03T12:00:00'), at('2027-01-04T12:00:00')))).toEqual(['weekly|s|mail', 'raid|s/a|serka', 'weekly@month|s|p']);
+    expect(Object.keys(dropExpired(checks, at('2027-01-05T12:00:00'), at('2027-01-06T12:00:00')))).toEqual(['weekly@monday|s|shop-loa', 'weekly@month|s|p']);
   });
 });
 
@@ -99,15 +99,15 @@ describe('기본 항목 갱신', () => {
   it('새 항목은 넣고, 지운 항목은 되살리지 않고, 직접 추가한 항목은 남긴다', () => {
     const mine = { id: 'my-1', label: '내 일', scope: 'roster', count: 1 } as const;
     const old = [{ id: 'mail', label: '옛 이름', scope: 'roster', count: 1 } as const, mine];
-    const r = syncTasks(old, WEDNESDAY_TASKS);
+    const r = syncTasks(old, DEFAULT_TASKS);
     expect(r.find((t) => t.id === 'mail')?.label).toBe('낙원 증명 랭킹 보상 우편 받기');
     expect(r.some((t) => t.id === 'toypia-game')).toBe(true);
     expect(r.some((t) => t.id === 'shop-peyto')).toBe(false);
     expect(r.at(-1)).toEqual(mine);
-    expect(syncTasks([], WEDNESDAY_TASKS, WEDNESDAY_TASKS.map((t) => t.id))).toEqual([]);
+    expect(syncTasks([], DEFAULT_TASKS, DEFAULT_TASKS.map((t) => t.id))).toEqual([]);
   });
   it('id가 겹치지 않고 끝난 이벤트는 숨긴다', () => {
-    const all = [...WEEKLY_TASKS, ...WEDNESDAY_TASKS];
+    const all = DEFAULT_TASKS;
     expect(new Set(all.map((t) => t.id)).size).toBe(all.length);
     const drops = all.find((t) => t.id === 'drops')!;
     expect(isCurrent(drops, Date.parse('2027-01-05T00:00:00+09:00'))).toBe(true);
