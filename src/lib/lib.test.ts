@@ -184,6 +184,14 @@ describe('캐릭터 스펙', () => {
     expect(s.gear.map((x) => x.polish)).toEqual([1, null]);
     expect(sumOptions(s.gear)[0]).toEqual({ name: '스킬 위력', value: 2.17, percent: true });
   });
+  it('수집품과 성향을 읽는다', () => {
+    const s = toSpec({
+      ArmoryProfile: { CharacterName: '나', Tendencies: [{ Type: '지성', Point: 700, MaxPoint: 1000 }] },
+      Collectibles: [{ Type: '섬의 마음', Icon: 'https://x/i.png', Point: 1, MaxPoint: 2, CollectiblePoints: [{ PointName: '하모니 섬의 마음\r\n', Point: 1, MaxPoint: 1 }, { PointName: '두키 섬의 마음', Point: 0, MaxPoint: 1 }] }],
+    })!;
+    expect(s.collectibles).toEqual([{ name: '섬의 마음', icon: 'https://x/i.png', point: 1, max: 2, parts: [{ name: '하모니 섬의 마음', point: 1, max: 1 }, { name: '두키 섬의 마음', point: 0, max: 1 }] }]);
+    expect(s.tendencies).toEqual([{ name: '지성', point: 700, max: 1000 }]);
+  });
   it('비어 있는 응답을 견딘다', () => {
     expect(toSpec({ ArmoryProfile: null })).toBeNull();
     expect(toSpec({ ArmoryProfile: { CharacterName: '나' }, ArmoryEquipment: null, ArkGrid: null })?.gear).toEqual([]);

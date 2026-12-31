@@ -208,6 +208,20 @@ label > input:not([type=checkbox], [type=radio]), label > select { display: bloc
 .roster b, .roster small { display: block; line-height: 1.4; }
 .roster small { color: var(--soft); font-size: .8rem; font-weight: 400; }
 .roster .end { text-align: right; }
+.collect + .collect { margin-top: .9rem; }
+.collect > ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: .5rem; align-items: start; }
+.collect > ul > li { padding: .7rem .85rem; border: 1px solid var(--line); border-radius: 8px; }
+.collect .row1 img { width: 2.8rem; height: 2.8rem; object-fit: contain; }
+.collect .grow { flex: 1; min-width: 0; }
+.cline, .tend p { display: flex; justify-content: space-between; gap: .6rem; font-weight: 700; }
+.collect .bar { display: block; height: .35rem; margin: .3rem 0 .2rem; border-radius: 2px; background: var(--line); overflow: hidden; }
+.collect .bar i { display: block; height: 100%; background: var(--accent); }
+.collect .bar.full i { background: #4fbf8b; }
+.collect .tip { max-height: 13rem; overflow-y: auto; }
+.collect .parts { display: flex; flex-wrap: wrap; gap: .1rem .8rem; margin-top: .25rem; }
+.collect .todo .parts { color: var(--text); }
+.collect .todo h3 { color: var(--gold); }
+.collect > .tend { grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); }
 .tabs + .card { margin: .9rem 0 0; }
 .body { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: .9rem; margin-top: .9rem; align-items: start; }
 .body aside, .body .main { display: grid; gap: .9rem; min-width: 0; }

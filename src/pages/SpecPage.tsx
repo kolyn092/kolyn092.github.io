@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { fetchSpec, sumOptions, type Gear, type Option, type Section, type Spec } from '../lib/spec';
+import { fetchSpec, sumOptions, type Collectible, type Gear, type Option, type Section, type Spec } from '../lib/spec';
 import { charKey, getApiKey, rosterOf, shownInRoster, useData } from '../lib/store';
 import { SearchForm, errorText } from './SearchForm';
 
@@ -10,7 +10,7 @@ const ACC_ORDER = ['목걸이', '귀걸이', '반지', '팔찌', '인장', '성�
 const rankOf = (order: string[], slot: string) => { const i = order.findIndex((s) => slot.includes(s)); return i < 0 ? order.length : i; };
 const isAcc = (x: Gear) => rankOf(ACC_ORDER, x.slot) < ACC_ORDER.length;
 
-type Tab = '장비' | '스킬' | '원정대';
+type Tab = '장비' | '스킬' | '내실' | '원정대';
 
 /** 탭을 오가도 보던 캐릭터를 기억한다. */
 let lastName = '';
@@ -108,11 +108,11 @@ function SpecView({ spec: s, at, tab, onTab, roster }: { spec: Spec; at: number;
         </div>
       </header>
 
-      <div className="tabs" role="group" aria-label="보여줄 정보">{(['장비', '스킬', '원정대'] as const).map((x) => (
+      <div className="tabs" role="group" aria-label="보여줄 정보">{(['장비', '스킬', '내실', '원정대'] as const).map((x) => (
         <button type="button" key={x} aria-pressed={tab === x} onClick={() => onTab(x)}>{x}</button>
       ))}</div>
 
-      {tab === '원정대' ? roster : tab === '스킬' ? (
+      {tab === '원정대' ? roster : tab === '내실' ? <Collectibles spec={s} /> : tab === '스킬' ? (
         <section className="card"><div className="skhead"><h2>스킬{s.skillPoints && <small>스킬 포인트 {s.skillPoints.used} / {s.skillPoints.total}</small>}</h2>
           {/* 공식 홈페이지는 다른 사이트의 요청을 막아 코드를 직접 받아올 수 없다. */}
           <a className="codelink" href={`https://lostark.game.onstove.com/Profile/Character/${encodeURIComponent(s.name)}`} target="_blank" rel="noreferrer">스킬 코드 복사하러 가기</a>
@@ -180,6 +180,39 @@ function SpecView({ spec: s, at, tab, onTab, roster }: { spec: Spec; at: number;
 
 /** 각인 슬롯은 7단계까지 올린다(공식 공지 13608). */
 const MAX_ENGRAVING = 7;
+
+const isDone = (x: { point: number; max: number }) => x.max > 0 && x.point >= x.max;
+
+function Collectibles({ spec: s }: { spec: Spec }) {
+  return <>
+    <section className="card collect"><h2>수집품{s.collectibles.length > 0 && <small>{s.collectibles.length}종 중 {s.collectibles.filter(isDone).length}종 완료</small>}</h2>
+      {s.collectibles.length === 0 ? <None /> : <ul>{s.collectibles.map((c) => <li key={c.name}><CollectCard c={c} /></li>)}</ul>}
+    </section>
+    {s.tendencies.length > 0 && <section className="card collect"><h2>성향</h2>
+      <ul className="tend">{s.tendencies.map((t) => <li key={t.name}><p><b>{t.name}</b><span>{g(t.point)}{t.max > 0 && <small> / {g(t.max)}</small>}</span></p><Bar x={t} /></li>)}</ul>
+    </section>}
+  </>;
+}
+
+const Bar = ({ x }: { x: { point: number; max: number } }) => <span className={isDone(x) ? 'bar full' : 'bar'} aria-hidden="true"><i style={{ width: `${x.max > 0 ? Math.min(100, (x.point / x.max) * 100) : 0}%` }} /></span>;
+
+function CollectCard({ c }: { c: Collectible }) {
+  const left = c.parts.filter((x) => !isDone(x));
+  const got = c.parts.filter(isDone);
+  const head = <>
+    <Img src={c.icon} />
+    <span className="grow"><span className="cline"><b>{c.name}</b><span>{g(c.point)}<small> / {g(c.max)}</small></span></span><Bar x={c} />
+      <small>{isDone(c) ? '모두 모음' : `${g(c.max - c.point)}개 남음`}</small></span>
+  </>;
+  if (c.parts.length === 0) return <div className="row1">{head}</div>;
+  const items = (list: typeof c.parts) => <ul className="parts">{list.map((x, i) => <li key={i}>{x.name}{x.max > 1 && <small> {x.point}/{x.max}</small>}</li>)}</ul>;
+  return <details><summary className="row1">{head}</summary>
+    <div className="tip">
+      {left.length > 0 && <div className="todo"><h3>아직 못 모은 것 {left.length}</h3>{items(left)}</div>}
+      {got.length > 0 && <div><h3>모은 것 {got.length}</h3>{items(got)}</div>}
+    </div>
+  </details>;
+}
 
 const None = () => <p className="muted">정보 없음</p>;
 
