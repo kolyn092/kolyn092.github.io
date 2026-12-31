@@ -170,7 +170,7 @@ describe('캐릭터 스펙', () => {
     expect(s).toMatchObject({ power: '13,890.95', town: '섬 Lv.70', styles: [{ name: '가', icon: '' }], arkStats: [{ name: '치명', point: 16 }], engravings: [], grid: [] });
     expect(s.gear[0]).toMatchObject({ itemLevel: '1,805', enhance: 5, enchant: 11 });
     expect(s.gems).toEqual([{ kind: '피해', level: 12, grade: '고대', skill: '베기', icon: 'https://x/g.png' }]);
-    expect(s.skills).toEqual([{ name: '베기', icon: '', level: 14, type: '', tripods: ['강타'] }]);
+    expect(s.skills).toEqual([{ name: '베기', icon: '', level: 14, type: '', tripods: [{ name: '강타', icon: '', tier: 0, slot: 0, text: '' }], detail: [] }]);
   });
   it('글자색으로 옵션 등급을 읽고 같은 옵션을 더한다', () => {
     const t = JSON.stringify({

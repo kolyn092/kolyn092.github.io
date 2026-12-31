@@ -100,12 +100,19 @@ function SpecView({ spec: s, at }: { spec: Spec; at: number }) {
       ))}</div>
 
       {tab === '스킬' ? (
-        <section className="card"><div className="skhead"><h2>스킬</h2>
+        <section className="card"><div className="skhead"><h2>스킬{s.skillPoints && <small>스킬 포인트 {s.skillPoints.used} / {s.skillPoints.total}</small>}</h2>
           {/* 공식 홈페이지는 다른 사이트의 요청을 막아 코드를 직접 받아올 수 없다. */}
           <a className="codelink" href={`https://lostark.game.onstove.com/Profile/Character/${encodeURIComponent(s.name)}`} target="_blank" rel="noreferrer">스킬 코드 복사하러 가기</a>
-          <small>열린 공식 전투정보실에서 "스킬 코드"를 누르세요.</small></div>{s.skills.length === 0 ? <None /> : <ul className="skills">{s.skills.map((x) => (
-          <li key={x.name}><Img src={x.icon} /><p><b>{x.name}</b><small>{x.tripods.join(', ')}</small></p><span>Lv.{x.level}</span></li>
-        ))}</ul>}</section>
+          <small>열린 공식 전투정보실에서 "스킬 코드"를 누르세요.</small></div>{s.skills.length === 0 ? <None /> : <ul className="skills">{s.skills.map((x) => {
+          const gems = s.gems.filter((y) => y.skill === x.name);
+          return (
+            <li key={x.name}><More detail={[...x.tripods.filter((t) => t.text).map((t) => ({ title: `${t.slot}. ${t.name}`, lines: t.text.split('\n') })), ...x.detail]} head={<>
+              <span className="skname"><span className="skpic"><Img src={x.icon} /><b>{x.level}</b></span><span><b>{x.name}</b><small>{[x.type, x.tripods.length > 1 && x.tripods.map((t) => t.slot).join('-')].filter(Boolean).join(' · ')}</small></span></span>
+              <span className="tripods">{x.tripods.map((t) => <span key={t.tier + t.name} className={`tp${t.tier}`}><Img src={t.icon} /><span><i>{t.slot}</i>{t.name}</span></span>)}</span>
+              <span className="skgems">{gems.map((y) => <span key={y.kind} className={`tile ${y.kind}`}><Img src={y.icon} /><b>{y.level}</b><small>{y.kind}</small></span>)}</span>
+            </>} /></li>
+          );
+        })}</ul>}</section>
       ) : <div className="body">
         <aside>
           <section className="card"><h2>각인</h2>
