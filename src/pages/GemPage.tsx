@@ -223,8 +223,13 @@ function Recognizer({ onReading, children }: { onReading: (r: Reading) => void; 
     }
   }
   async function popOut() {
-    const w = await pipApi!.requestWindow({ width: 360, height: 210 });
-    document.querySelectorAll('style, link[rel=stylesheet]').forEach((n) => w.document.head.append(n.cloneNode(true)));
+    const w = await pipApi!.requestWindow({ width: 380, height: 240 });
+    // 새 창은 주소가 달라 상대 경로를 못 찾으므로 규칙 자체를 옮긴다.
+    for (const sheet of document.styleSheets) {
+      const style = w.document.createElement('style');
+      style.textContent = [...sheet.cssRules].map((r) => r.cssText).join('\n').replace(/url\("(?!https?:|data:)([^"]+)"\)/g, (_, u: string) => `url("${new URL(u, sheet.href ?? location.href).href}")`);
+      w.document.head.append(style);
+    }
     w.document.body.className = 'pip';
     w.addEventListener('pagehide', () => setPip(null));
     setPip(w);
@@ -238,7 +243,7 @@ function Recognizer({ onReading, children }: { onReading: (r: Reading) => void; 
       {on ? <button type="button" onClick={() => stop.current?.()}>화면 인식 끄기</button> : <button type="button" className="primary" onClick={begin}>화면 인식 켜기</button>}
       {pipApi && !pip && <button type="button" onClick={popOut}>작은 창으로 띄우기</button>}
       <p role="status" className={status?.s === 'partial' || status?.s === 'error' ? 'warn' : status?.s === 'ok' ? 'live' : 'muted'}>{text || '공유할 화면으로 로스트아크 창을 고르세요. 화면은 이 PC 안에서만 처리됩니다.'}</p>
-      {pip && createPortal(<><p className="pipstate">{text}</p>{children}</>, pip.document.body)}
+      {pip && createPortal(<div className="advice"><p className="pipstate">{text}</p>{children}</div>, pip.document.body)}
     </div>
   );
 }

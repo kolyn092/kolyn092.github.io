@@ -153,7 +153,8 @@ label > input:not([type=checkbox], [type=radio]), label > select { display: bloc
 .scan { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin-bottom: 1.5rem; }
 .scan .warn { color: var(--gold); }
 .scan .live { color: var(--normal); }
-.pip { padding: .9rem 1.1rem; background: var(--panel); }
+.pip { background: var(--panel); }
+.pip .advice { padding: .9rem 1.1rem; }
 .pip .now, .pip .pipstate { font-size: .82rem; color: var(--soft); margin-bottom: .35rem; }
 
 @media (max-width: 720px) {
