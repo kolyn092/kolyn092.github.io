@@ -85,3 +85,9 @@ export const recommend = (power: number, mode: Mode, goldCharacter: boolean) =>
 export function nextTier(power: number, mode: Mode): Tier | null {
   return TIERS.filter((x) => x.power > power && (mode === 'party' || x.solo)).sort((a, b) => a.power - b.power)[0] ?? null;
 }
+
+/** 깬 레이드는 모두 넣고 남은 자리를 앞에서부터 채운다. 체크해도 줄이 움직이지 않게 원래 순서를 지킨다. */
+export function keepDone<T extends { done: boolean }>(all: T[], count: number): T[] {
+  let room = count - all.filter((p) => p.done).length;
+  return all.filter((p) => p.done || room-- > 0);
+}

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { advise, setTable, Solver, type GemState, type Goal } from './gem';
-import { bestPicks, nextTier, recommend } from './raids';
+import { bestPicks, nextTier, recommend, keepDone } from './raids';
 import { dropExpired, nextReset, periods, weekIndex } from './week';
 import { DEFAULT_TASKS, isCurrent, syncTasks } from './tasks';
 import { cleanKey, fetchRoster } from './api';
@@ -58,6 +58,11 @@ describe('레이드 추천', () => {
     // 전투력 5,000: 세르카 마스터, 벨가르딘 하드, 성당 마스터가 모두 50,000G이고 성당만 전액 귀속
     for (const [mode, gold] of [['party', true], ['solo', true], ['party', false], ['solo', false]] as const)
       expect(recommend(5000, mode, gold).map((p) => p.tier.raid).sort()).toEqual(['belgardin', 'serka']);
+  });
+  it('체크해도 레이드 순서가 바뀌지 않는다', () => {
+    const week = (...done: string[]) => keepDone(['a', 'b', 'c'].map((id) => ({ id, done: done.includes(id) })), 2).map((p) => p.id).join('');
+    expect([week(), week('a'), week('b'), week('a', 'b')]).toEqual(['ab', 'ab', 'ab', 'ab']);
+    expect([week('c'), week('a', 'b', 'c')]).toEqual(['ac', 'abc']);
   });
   it('경계값과 다음 난이도', () => {
     expect(recommend(999, 'party', true)).toEqual([]);
