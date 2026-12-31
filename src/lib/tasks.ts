@@ -9,7 +9,7 @@ export interface Task {
 // 2026-12-30 패치 기준. 출처: mokoko.co.kr/guide/homework, 인벤 '로요일 주간교환 리스트'(팁게 99606)
 export const WEEKLY_TASKS: Task[] = [
   { id: 'frontier', label: '가디언 프론티어', hint: '이번 주 최고 단계로 보상', scope: 'char', count: 1 },
-  { id: 'heaven', label: '낙원 천상', scope: 'char', count: 5 },
+  { id: 'heaven', label: '낙원 천상', scope: 'char', count: 1 },
   { id: 'worldboss', label: '월드 보스', hint: '화·금·일 오전 11시 ~ 다음 날 오전 2시, 매시간', scope: 'roster', count: 1 },
   { id: 'proof', label: '낙원 증명', hint: '참여해야 다음 주 지옥 열쇠를 받음', scope: 'roster', count: 1 },
   { id: 'aldebaran', label: '알데바란 모험 상단', hint: '두키 포인트 1,000', scope: 'roster', count: 1 },
