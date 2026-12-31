@@ -105,7 +105,7 @@ function Row({ c, mode, goldFull }: { c: Character; mode: Mode; goldFull: boolea
         {picks.map((p) => (
           <div key={p.tier.raid} className="pick">
             <b>{RAID_NAMES[p.tier.raid]} <span className={`lv-${p.tier.level}`}>{p.tier.level}</span></b>
-            <span>{p.mode === 'solo' ? '동료' : '파티'} · {g(p.gold)}G</span>
+            <span>{p.mode === 'solo' ? '동료' : '파티'} · {g(p.gold)}G{p.tradable > 0 && ` (거래 가능 ${g(p.tradable)})`}</span>
           </div>
         ))}
         {picks.length === 0 && <span className="muted">{c.power === null ? '전투력을 입력하면 레이드를 추천합니다' : '전투력 1,000부터 갈 수 있습니다'}</span>}

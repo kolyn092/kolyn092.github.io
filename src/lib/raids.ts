@@ -71,7 +71,12 @@ export function bestPicks(power: number, mode: Mode, goldCharacter: boolean): Pi
   return [...best.values()].sort(compare);
 }
 
-const compare = (a: Pick, b: Pick) => b.gold - a.gold || b.tradable - a.tradable || b.tier.power - a.tier.power;
+/** 그 난이도를 골드 캐릭터가 파티로 깼을 때의 거래 가능 골드 */
+const partyTradable = (t: Tier) => (t.partyBound === null ? 0 : t.gold - t.partyBound);
+
+/** 골드 → 거래 가능 골드 순. 둘 다 같으면(동료 모드처럼 모두 귀속일 때) 거래 가능 골드가 많은 레이드를 앞에 둔다. */
+const compare = (a: Pick, b: Pick) =>
+  b.gold - a.gold || b.tradable - a.tradable || partyTradable(b.tier) - partyTradable(a.tier) || b.tier.power - a.tier.power;
 
 export const recommend = (power: number, mode: Mode, goldCharacter: boolean) =>
   bestPicks(power, mode, goldCharacter).slice(0, WEEKLY_RAIDS);
