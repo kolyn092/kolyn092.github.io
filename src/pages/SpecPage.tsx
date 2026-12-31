@@ -61,7 +61,7 @@ function SpecView({ spec: s, at }: { spec: Spec; at: number }) {
   const main = s.stats.filter((x) => MAIN_STATS.includes(x.name));
   const rest = s.stats.filter((x) => !MAIN_STATS.includes(x.name));
   const gears = ['무기·방어구', '장신구', '보구'].map((name) => ({ name, items: s.gear.filter((x) => groupOf(x.slot) === name) })).filter((x) => x.items.length > 0);
-  const styles = s.styles.filter((x) => x !== s.arkTitle);
+  const styles = s.styles.filter((x) => x.icon || x.name !== s.arkTitle);
   const count = (k: string) => s.gems.filter((x) => x.kind === k).length;
   return (
     <article className="spec" key={s.name}>
@@ -94,8 +94,8 @@ function SpecView({ spec: s, at }: { spec: Spec; at: number }) {
         </section>
         <section><h2>아크 패시브{s.arkTitle && <small>{s.arkTitle}</small>}</h2>
           {styles.length + s.arkStats.length === 0 ? <None /> : <>
-            {s.arkStats.length > 0 && <dl className="points">{s.arkStats.map((x) => <div key={x.name}><dt>{x.name}</dt><dd>{x.point}</dd></div>)}</dl>}
-            {styles.length > 0 && <p className="styles">{styles.join(', ')}</p>}
+            {s.arkStats.length > 0 && <dl className="points">{s.arkStats.map((x) => <div key={x.name}><dt><Img src={x.icon} className="icon small" />{x.name}</dt><dd>{x.point}</dd></div>)}</dl>}
+            {styles.length > 0 && <ul className="styles">{styles.map((x) => <li key={x.name}><Img src={x.icon} className="icon" />{x.name}</li>)}</ul>}
           </>}
         </section>
       </div>
@@ -107,7 +107,7 @@ function SpecView({ spec: s, at }: { spec: Spec; at: number }) {
         ))}
         <section><h2>보석<small>피해 {count('피해')} · 가속 {count('가속')}</small></h2>
           {s.gems.length === 0 ? <None /> : <ul className="lines">{s.gems.map((x, i) => (
-            <li key={i}><div className="row1"><b className="gemlv">{x.level}</b><span>{x.kind}</span><span className="end">{x.skill}</span></div></li>
+            <li key={i}><div className="row1"><Img src={x.icon} className="icon" /><b className="gemlv">{x.level}</b><span>{x.kind}</span><span className="end">{x.skill}</span></div></li>
           ))}</ul>}
         </section>
       </div>
@@ -115,7 +115,7 @@ function SpecView({ spec: s, at }: { spec: Spec; at: number }) {
       <div className="cols">
         <section><h2>아크 그리드</h2>
           {s.grid.length === 0 ? <None /> : <ul className="lines">{s.grid.map((x, i) => (
-            <li key={i}><More head={<><b>{x.name}</b><Grade g={x.grade} /><span className="end">{x.point}P · 젬 {x.active}/{x.gems}</span></>} detail={x.detail} /></li>
+            <li key={i}><More head={<><Img src={x.icon} className="icon" /><b>{x.name}</b><Grade g={x.grade} /><span className="end">{x.point}P · 젬 {x.active}/{x.gems}</span></>} detail={x.detail} /></li>
           ))}</ul>}
         </section>
         <section><h2>젬 효과</h2>
@@ -126,7 +126,7 @@ function SpecView({ spec: s, at }: { spec: Spec; at: number }) {
       </div>
 
       {s.skills.length > 0 && <section><h2>스킬</h2><ul className="lines two">{s.skills.map((x) => (
-        <li key={x.name}><div className="row1"><b>{x.name}</b><span className="muted">{x.tripods.join(', ')}</span><span className="end">Lv.{x.level}</span></div></li>
+        <li key={x.name}><div className="row1"><Img src={x.icon} className="icon" /><b>{x.name}</b><span className="muted">{x.tripods.join(', ')}</span><span className="end">Lv.{x.level}</span></div></li>
       ))}</ul></section>}
       <p className="hint">{new Date(at).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' })}에 불러온 정보입니다. "스펙 보기"를 누르면 새로 불러옵니다.</p>
     </article>

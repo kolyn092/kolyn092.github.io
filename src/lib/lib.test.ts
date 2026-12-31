@@ -162,15 +162,15 @@ describe('캐릭터 스펙', () => {
       ArmoryProfile: { CharacterName: '나', CombatPower: '13,890.95', TownLevel: 70, TownName: '섬' },
       ArmoryEquipment: [{ Type: '무기', Name: '검', Grade: '고대', EnhanceLevel: 5, EnchantLevel: 11, Tooltip: tip }],
       ArmorySkills: [
-        { Name: '베기', Level: 14, Tripods: [{ Name: '강타', IsSelected: true }, { Name: '회피', IsSelected: false }], DamageGem: { Name: '보석', Level: 'Lv.12', Grade: '고대' }, HasteGem: null },
+        { Name: '베기', Level: 14, Tripods: [{ Name: '강타', IsSelected: true }, { Name: '회피', IsSelected: false }], DamageGem: { Name: '보석', Level: 'Lv.12', Grade: '고대', Icon: 'https://x/g.png' }, HasteGem: null },
         { Name: '안 씀', Level: 1, Tripods: null, DamageGem: null, HasteGem: null },
       ],
       ArkPassive: { Title: '직업', Styles: [{ Name: '가', IsLearned: true }, { Name: '나', IsLearned: false }], Stats: [{ Name: '치명', Point: 16 }] },
     })!;
-    expect(s).toMatchObject({ power: '13,890.95', town: '섬 Lv.70', styles: ['가'], arkStats: [{ name: '치명', point: 16 }], engravings: [], grid: [] });
+    expect(s).toMatchObject({ power: '13,890.95', town: '섬 Lv.70', styles: [{ name: '가', icon: '' }], arkStats: [{ name: '치명', point: 16 }], engravings: [], grid: [] });
     expect(s.gear[0]).toMatchObject({ itemLevel: '1,805', enhance: 5, enchant: 11 });
-    expect(s.gems).toEqual([{ kind: '피해', level: 12, grade: '고대', skill: '베기' }]);
-    expect(s.skills).toEqual([{ name: '베기', level: 14, type: '', tripods: ['강타'] }]);
+    expect(s.gems).toEqual([{ kind: '피해', level: 12, grade: '고대', skill: '베기', icon: 'https://x/g.png' }]);
+    expect(s.skills).toEqual([{ name: '베기', icon: '', level: 14, type: '', tripods: ['강타'] }]);
   });
   it('비어 있는 응답을 견딘다', () => {
     expect(toSpec({ ArmoryProfile: null })).toBeNull();

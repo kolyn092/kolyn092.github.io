@@ -213,7 +213,9 @@ summary.row1:hover b { text-decoration: underline; text-underline-offset: .2em; 
 .tip { padding: .2rem 0 .9rem; display: grid; gap: .5rem; font-size: .87rem; color: var(--soft); }
 .tip h3 { margin: 0; font-size: .87rem; font-weight: 600; color: var(--text); }
 .points { gap: .5rem 1.6rem; }
-.styles { margin-top: .6rem; color: var(--soft); font-size: .92rem; }
+.icon.small { width: 1.3rem; height: 1.3rem; margin-right: .3rem; vertical-align: middle; }
+.styles { list-style: none; margin: .8rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; font-size: .92rem; }
+.styles li { display: flex; align-items: center; gap: .5rem; }
 
 @media (max-width: 720px) {
   .top a { font-size: .92rem; }

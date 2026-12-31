@@ -3,20 +3,20 @@ import { ApiError, call, num } from './api';
 /** 공식 API V11의 /armories/characters/{이름} 응답을 화면에 쓰기 좋게 바꾼 것 */
 export interface Section { title: string; lines: string[] }
 export interface Gear { slot: string; name: string; grade: string; icon: string; itemLevel: string; enhance: number; enchant: number; detail: Section[] }
-export interface Gem { kind: '피해' | '가속'; level: number; grade: string; skill: string }
+export interface Gem { kind: '피해' | '가속'; level: number; grade: string; skill: string; icon: string }
 export interface Spec {
   name: string; server: string; cls: string; image: string; title: string; guild: string;
   itemLevel: string; power: string; level: number; expedition: number; honor: number; town: string;
   stats: { name: string; value: string }[];
   engravings: { name: string; grade: string; level: number; enhance: number; text: string }[];
   arkTitle: string;
-  styles: string[];
-  arkStats: { name: string; point: number }[];
+  styles: { name: string; icon: string }[];
+  arkStats: { name: string; point: number; icon: string }[];
   gems: Gem[];
   gear: Gear[];
-  grid: { name: string; grade: string; point: number; active: number; gems: number; detail: Section[] }[];
+  grid: { name: string; icon: string; grade: string; point: number; active: number; gems: number; detail: Section[] }[];
   gridEffects: { name: string; level: number; text: string }[];
-  skills: { name: string; level: number; type: string; tripods: string[] }[];
+  skills: { name: string; icon: string; level: number; type: string; tripods: string[] }[];
 }
 
 type Raw = Record<string, unknown>;
@@ -71,7 +71,7 @@ export function toSpec(raw: Raw): Spec | null {
   const skills = list(raw.ArmorySkills);
   const gem = (kind: Gem['kind'], v: unknown, skill: string): Gem[] => {
     const r = obj(v);
-    return r.Name || r.Level ? [{ kind, level: int(r.Level), grade: str(r.Grade), skill }] : [];
+    return r.Name || r.Level ? [{ kind, level: int(r.Level), grade: str(r.Grade), skill, icon: str(r.Icon) }] : [];
   };
   const lv = num(p.TownLevel);
   return {
@@ -82,17 +82,17 @@ export function toSpec(raw: Raw): Spec | null {
     stats: list(p.Stats).map((s) => ({ name: str(s.Type), value: str(s.Value) })),
     engravings: list(obj(raw.ArmoryEngraving).Effects).map((e) => ({ name: str(e.Name), grade: str(e.Grade), level: int(e.Level), enhance: int(e.EnhanceLevel), text: plain(str(e.Description)) })),
     arkTitle: str(ark.Title),
-    styles: list(ark.Styles).filter((s) => s.IsLearned).map((s) => str(s.Name)),
-    arkStats: list(ark.Stats).map((s) => ({ name: str(s.Name), point: int(s.Point) })),
+    styles: list(ark.Styles).filter((s) => s.IsLearned).map((s) => ({ name: str(s.Name), icon: str(s.Icon) })),
+    arkStats: list(ark.Stats).map((s) => ({ name: str(s.Name), point: int(s.Point), icon: str(s.Icon) })),
     gems: skills.flatMap((s) => [...gem('피해', s.DamageGem, str(s.Name)), ...gem('가속', s.HasteGem, str(s.Name))])
       .sort((a, b) => a.kind.localeCompare(b.kind) * -1 || b.level - a.level),
     gear: list(raw.ArmoryEquipment).map((e) => {
       const detail = tooltip(e.Tooltip);
       return { slot: str(e.Type), name: plain(str(e.Name)), grade: str(e.Grade), icon: str(e.Icon), itemLevel: itemLevelOf(detail), enhance: int(e.EnhanceLevel), enchant: int(e.EnchantLevel), detail };
     }),
-    grid: list(grid.Slots).map((s) => ({ name: plain(str(s.Name)), grade: str(s.Grade), point: int(s.Point), active: list(s.Gems).filter((x) => x.IsActive).length, gems: list(s.Gems).length, detail: tooltip(s.Tooltip) })),
+    grid: list(grid.Slots).map((s) => ({ name: plain(str(s.Name)), icon: str(s.Icon), grade: str(s.Grade), point: int(s.Point), active: list(s.Gems).filter((x) => x.IsActive).length, gems: list(s.Gems).length, detail: tooltip(s.Tooltip) })),
     gridEffects: list(grid.Effects).map((e) => ({ name: str(e.Name), level: int(e.Level), text: flat(tooltip(e.Tooltip)) })),
-    skills: skills.map((s) => ({ name: str(s.Name), level: int(s.Level), type: str(s.Type), tripods: list(s.Tripods).filter((t) => t.IsSelected).map((t) => str(t.Name)), gem: !!(s.DamageGem || s.HasteGem) }))
+    skills: skills.map((s) => ({ name: str(s.Name), icon: str(s.Icon), level: int(s.Level), type: str(s.Type), tripods: list(s.Tripods).filter((t) => t.IsSelected).map((t) => str(t.Name)), gem: !!(s.DamageGem || s.HasteGem) }))
       .filter((s) => s.level > 1 || s.tripods.length > 0 || s.gem).sort((a, b) => b.level - a.level)
       .map(({ gem: _, ...s }) => s),
   };
