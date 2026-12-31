@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { FetchedCharacter } from './api';
-import { GOLD_CHARACTERS, bestPicks, recommend, type Mode, type RaidId } from './raids';
+import { GOLD_CHARACTERS, bestPicks, keepDone, recommend, type Mode, type RaidId } from './raids';
 import { DEFAULT_TASKS, syncTasks, type Task } from './tasks';
 import { dropExpired, periods, type Periods, type Reset } from './week';
 
@@ -124,11 +124,10 @@ export function mergeRoster(old: Character[], fetched: FetchedCharacter[]): Char
 
 export const raidKey = (c: Character, raid: RaidId) => `raid|${charKey(c)}|${raid}`;
 
-/** 이번 주 레이드 계획: 이미 깬 레이드를 먼저 두고 남은 횟수를 추천으로 채운다. */
+/** 이번 주 레이드 계획: 깬 레이드와, 남은 횟수만큼의 추천 */
 export function plan(d: Data, c: Character) {
   const all = bestPicks(c.power ?? 0, d.mode, c.gold).map((p) => ({ ...p, done: raidKey(c, p.tier.raid) in d.checks }));
-  const done = all.filter((p) => p.done);
-  return [...done, ...all.filter((p) => !p.done)].slice(0, Math.max(done.length, recommend(c.power ?? 0, d.mode, c.gold).length));
+  return keepDone(all, recommend(c.power ?? 0, d.mode, c.gold).length);
 }
 
 export const taskKey = (d: Data, t: Task, c?: Character) =>
