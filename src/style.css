@@ -69,7 +69,7 @@ label > input:not([type=checkbox], [type=radio]), label > select { display: bloc
 .sum b { color: var(--gold); font-size: 1.15rem; }
 .sum span { color: var(--soft); }
 
-.roster, .tasks, .edit { list-style: none; margin: 0; padding: 0; }
+.roster, .tasks { list-style: none; margin: 0; padding: 0; }
 .char { display: grid; grid-template-columns: minmax(8rem, 1.1fr) 6.5rem minmax(0, 3fr) auto; gap: .5rem 1.1rem; align-items: center; padding: .8rem 0; border-top: 1px solid var(--line); }
 .char:not(.gold) .who strong { font-weight: 500; }
 .who strong, .who span { display: block; overflow-wrap: anywhere; }
@@ -102,11 +102,15 @@ label > input:not([type=checkbox], [type=radio]), label > select { display: bloc
 .progress progress::-webkit-progress-value { background: var(--accent); }
 .progress progress::-moz-progress-bar { background: var(--accent); }
 .tasks { display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: 0 2rem; }
-.tasks li { border-top: 1px solid var(--line); }
+.tasks li { display: flex; align-items: center; justify-content: space-between; gap: .5rem; border-top: 1px solid var(--line); }
 .check { display: flex; align-items: center; gap: .7rem; min-height: 2.75rem; color: var(--text); font-size: 1rem; cursor: pointer; }
 .tasks .check { padding: .5rem 0; }
-.check small, .edit small, .grid th small { display: block; color: var(--soft); font-weight: 400; }
+.check small, .grid th small { display: block; color: var(--soft); font-weight: 400; }
 .done { color: var(--soft); }
+.boxes { display: flex; gap: .4rem; }
+.boxes input { cursor: pointer; }
+.remove { min-height: 0; padding: .15rem .5rem; font-size: .82rem; color: var(--nightmare); }
+.grid .remove { margin-left: .4rem; }
 .count { min-width: 3.2rem; padding: .2rem .5rem; }
 .count.full { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .scroll { overflow-x: auto; }
@@ -117,8 +121,7 @@ label > input:not([type=checkbox], [type=radio]), label > select { display: bloc
 .grid th:first-child { position: sticky; left: 0; background: var(--bg); }
 .raids label { display: flex; align-items: center; gap: .5rem; min-height: 2rem; font-size: .95rem; color: var(--text); white-space: nowrap; }
 .raids label.done { color: var(--soft); }
-.edit li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .5rem 0; border-top: 1px solid var(--line); }
-.newtask { margin: 1rem 0; }
+.newtask { margin: 0 0 1rem; }
 .newtask input[type=number] { width: 5rem; }
 
 .gem { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 0 2.5rem; }
