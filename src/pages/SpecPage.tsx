@@ -197,7 +197,9 @@ function GearCard({ x }: { x: Gear }) {
   return <More detail={x.detail} head={<>
     <span className="pic"><Img src={x.icon} /><small className={`gr-${x.grade}`}>{x.grade}</small><small>{x.itemLevel}</small></span>
     <span className="what"><b>{x.slot}</b><small>{x.name}</small>{steps.map((t) => <small key={String(t)}>{t}</small>)}</span>
-    <span className="opts"><Opts list={x.infused} /><Opts list={x.polished} /></span>
+    <span className="opts">{isAcc(x)
+      ? ([['마력 주입', x.infused], ['연마', x.polished]] as const).map(([name, list]) => list.length > 0 && <span key={name} className="optgroup"><small>{name}</small><Opts list={list} /></span>)
+      : <><Opts list={x.infused} /><Opts list={x.polished} /></>}</span>
   </>} />;
 }
 

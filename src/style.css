@@ -257,6 +257,9 @@ summary.row1:hover b { color: var(--accent); }
 .what { flex: 0 0 6.2rem; }
 .what b, .what small { display: block; line-height: 1.35; }
 .opts { flex: 1; min-width: 0; display: grid; gap: .2rem; }
+.optgroup { display: grid; gap: .2rem; }
+.optgroup + .optgroup { margin-top: .3rem; padding-top: .4rem; border-top: 1px solid var(--line); }
+.spec .optgroup small { font-size: .76rem; font-weight: 600; }
 .opt1 { display: flex; align-items: baseline; gap: .4rem; font-size: .85rem; line-height: 1.35; }
 .rk { flex: none; min-width: 1.9rem; padding: 0 .2rem; border-radius: 3px; font-style: normal; font-size: .72rem; font-weight: 700; text-align: center; color: #fff; background: #5b6078; }
 .rk-최상 { background: #c25b00; }
