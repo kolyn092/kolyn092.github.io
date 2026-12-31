@@ -1,18 +1,15 @@
-import { useState, type FormEvent } from 'react';
-import { ApiError, cleanKey, fetchRoster } from '../lib/api';
+import { useState } from 'react';
+import { fetchRoster } from '../lib/api';
 import { GOLD_CHARACTERS, RAID_NAMES, bestPicks, nextTier, recommend, type Mode } from '../lib/raids';
-import { charKey, getApiKey, mergeRoster, patchCharacter, rosterOf, setApiKey, shownInRoster, update, useData, type Character } from '../lib/store';
+import { charKey, mergeRoster, patchCharacter, rosterOf, shownInRoster, update, useData, type Character } from '../lib/store';
 import { CharacterPicker } from './CharacterPicker';
+import { SearchForm } from './SearchForm';
 
 const g = (n: number) => n.toLocaleString('ko-KR');
 
-export function RosterPage() {
+export function RaidPage() {
   const d = useData();
-  const [name, setName] = useState(d.lastSearch);
-  const [key, setKey] = useState(getApiKey);
-  const [keyOpen, setKeyOpen] = useState(!key);
   const [busy, setBusy] = useState('');
-  const [error, setError] = useState('');
 
   const roster = rosterOf(d);
   const servers = [...new Set(d.characters.map((c) => c.server))];
@@ -20,22 +17,11 @@ export function RosterPage() {
   const sorted = roster.filter(shownInRoster).sort((a, b) => Number(b.gold) - Number(a.gold) || (b.power ?? -1) - (a.power ?? -1) || b.itemLevel - a.itemLevel);
   const totals = roster.filter((c) => c.gold).flatMap((c) => recommend(c.power ?? 0, d.mode, true));
 
-  async function search(e: FormEvent) {
-    e.preventDefault();
-    const n = name.trim();
-    const k = cleanKey(key);
-    if (!k) { setKeyOpen(true); setError('먼저 API 키를 붙여 넣으세요.'); return; }
-    if (!n) { setError('캐릭터명을 입력하세요.'); return; }
-    setError('');
+  async function search(n: string, k: string) {
     setBusy('원정대를 찾는 중');
-    setApiKey(k);
     try {
       const { list, server } = await fetchRoster(n, k, (done, total) => setBusy(`전투력 확인 중 ${done}/${total}`));
       update((x) => ({ ...x, characters: mergeRoster(x.characters, list), server, lastSearch: n, fetchedAt: Date.now() }));
-      setKeyOpen(false);
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : '불러오지 못했습니다. 잠시 뒤 다시 시도하세요.');
-      if (err instanceof ApiError && err.message.includes('API 키')) setKeyOpen(true);
     } finally {
       setBusy('');
     }
@@ -43,23 +29,8 @@ export function RosterPage() {
 
   return (
     <>
-      <h1>이번 주 어디를 갈까</h1>
-      <form className="search" onSubmit={search}>
-        <label className="grow">캐릭터명
-          <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" enterKeyHint="search" />
-        </label>
-        <button className="primary" disabled={!!busy}>{busy || '원정대 불러오기'}</button>
-        <button type="button" onClick={() => setKeyOpen(!keyOpen)} aria-expanded={keyOpen}>API 키</button>
-      </form>
-      {keyOpen && (
-        <div className="keybox">
-          <label>로스트아크 API 키
-            <input type="password" value={key} autoComplete="off" onChange={(e) => setKey(e.target.value)} onBlur={() => setApiKey(cleanKey(key))} />
-          </label>
-          <p><a href="https://developer-lostark.game.onstove.com" target="_blank" rel="noreferrer">공식 개발자 사이트</a>에 로그인해 클라이언트를 만들면 키가 나옵니다. 키는 이 브라우저에만 저장되고 로스트아크 서버로만 보냅니다.</p>
-        </div>
-      )}
-      {error && <p className="error" role="alert">{error}</p>}
+      <h1>이번주 어디를 갈까</h1>
+      <SearchForm initial={d.lastSearch} action="원정대 불러오기" busy={busy} onSearch={search} />
 
       <div className="bar">
         <fieldset className="seg"><legend>플레이 방식</legend>

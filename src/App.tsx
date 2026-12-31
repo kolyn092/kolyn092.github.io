@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { checkWeek } from './lib/store';
 import { untilReset } from './lib/week';
-import { RosterPage } from './pages/RosterPage';
+import { RaidPage } from './pages/RaidPage';
+import { SpecPage } from './pages/SpecPage';
 import { ChecklistPage } from './pages/ChecklistPage';
 import { GemPage } from './pages/GemPage';
 
 const PAGES = [
   { hash: '#/', label: '원정대' },
+  { hash: '#/raids', label: '이번주 어디를 갈까' },
   { hash: '#/checklist', label: '체크리스트' },
   { hash: '#/gem', label: '젬 가공' },
 ];
@@ -39,7 +41,8 @@ export function App() {
         <p className="reset">초기화까지 <b>{untilReset(now)}</b></p>
       </header>
       <main>
-        {page.hash === '#/' && <RosterPage />}
+        {page.hash === '#/' && <SpecPage />}
+        {page.hash === '#/raids' && <RaidPage />}
         {page.hash === '#/checklist' && <ChecklistPage />}
         {page.hash === '#/gem' && <GemPage />}
       </main>

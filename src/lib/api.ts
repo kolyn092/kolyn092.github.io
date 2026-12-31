@@ -10,13 +10,13 @@ export interface FetchedCharacter {
 
 export class ApiError extends Error {}
 
-const num = (v: unknown): number | null => {
+export const num = (v: unknown): number | null => {
   if (v === null || v === undefined || v === '') return null;
   const n = Number(String(v).replace(/,/g, ''));
   return Number.isFinite(n) ? n : null;
 };
 
-async function call<T>(path: string, key: string): Promise<T | null> {
+export async function call<T>(path: string, key: string): Promise<T | null> {
   let res: Response;
   try {
     res = await fetch(BASE + path, { headers: { accept: 'application/json', authorization: `bearer ${key}` } });
@@ -26,6 +26,7 @@ async function call<T>(path: string, key: string): Promise<T | null> {
   if (res.status === 401 || res.status === 403) throw new ApiError('API 키가 올바르지 않습니다. 키를 다시 붙여 넣으세요.');
   if (res.status === 429) throw new ApiError('1분에 보낼 수 있는 요청 수를 넘었습니다. 1분 뒤에 다시 불러오세요.');
   if (res.status === 503) throw new ApiError('로스트아크가 점검 중입니다. 점검이 끝나면 다시 불러오세요.');
+  if (res.status === 404) return null;
   if (!res.ok) throw new ApiError(`로스트아크 API가 오류를 돌려줬습니다 (${res.status}). 잠시 뒤 다시 불러오세요.`);
   return (await res.json()) as T | null;
 }

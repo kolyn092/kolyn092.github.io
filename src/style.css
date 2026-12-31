@@ -173,7 +173,53 @@ label > input:not([type=checkbox], [type=radio]), label > select { display: bloc
 .pip .advice { padding: .9rem 1.1rem; }
 .pip .now, .pip .pipstate { font-size: .82rem; color: var(--soft); margin-bottom: .35rem; }
 
+.chips { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: 1rem; }
+.chips button { min-height: 2.1rem; padding: .2rem .75rem; font-weight: 500; }
+.chips button[aria-pressed=true] { background: var(--accent-soft); border-color: var(--accent); }
+.chips small { margin-left: .4rem; color: var(--soft); }
+.hint { margin-top: 1rem; font-size: .87rem; color: var(--soft); }
+.spec header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .9rem 1.25rem; align-items: center; margin-top: 1.5rem; padding: 1.1rem 1.25rem; background: var(--panel); border-radius: 8px; }
+.portrait { width: 5.5rem; height: 5.5rem; object-fit: cover; object-position: 50% 12%; border-radius: 8px; background: var(--bg); }
+.idline { grid-column: 2; }
+.idline h2 { font-size: 1.35rem; margin: 0 0 .15rem; overflow-wrap: anywhere; }
+.idline p { color: var(--soft); font-size: .9rem; }
+.spec dl { margin: 0; display: flex; flex-wrap: wrap; }
+.spec dt { color: var(--soft); font-size: .82rem; }
+.spec dd { margin: 0; font-weight: 700; }
+.big { gap: 1.5rem; }
+.big dd { font-size: 1.35rem; line-height: 1.25; }
+.big div:first-child dd { color: var(--accent); }
+.facts { grid-column: 1 / -1; gap: .5rem 1.6rem; padding-top: .9rem; border-top: 1px solid var(--line); }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 0 2.5rem; align-items: start; }
+.lines { list-style: none; margin: 0; padding: 0; }
+.lines li { border-top: 1px solid var(--line); }
+.lines.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 0 2.5rem; }
+.row1 { display: flex; align-items: center; gap: .6rem; min-height: 2.6rem; padding: .35rem 0; font-size: .95rem; }
+.row1 > b { font-weight: 600; }
+.row1 .muted { font-size: .85rem; }
+.row1 .end { margin-left: auto; color: var(--soft); font-size: .87rem; text-align: right; flex: none; }
+summary.row1 { cursor: pointer; list-style: none; }
+summary.row1::-webkit-details-marker { display: none; }
+summary.row1:hover b { text-decoration: underline; text-underline-offset: .2em; }
+.icon { width: 2rem; height: 2rem; border-radius: 5px; background: var(--panel); flex: none; }
+.slot { width: 3rem; flex: none; color: var(--soft); font-size: .85rem; }
+.gemlv { min-width: 1.6rem; }
+.gr { font-size: .82rem; }
+.gr-에스더 { color: #4fe3d6; }
+.gr-고대 { color: #e8cf9a; }
+.gr-유물 { color: #ff9356; }
+.gr-전설 { color: var(--gold); }
+.gr-영웅 { color: var(--master); }
+.tip { padding: .2rem 0 .9rem; display: grid; gap: .5rem; font-size: .87rem; color: var(--soft); }
+.tip h3 { margin: 0; font-size: .87rem; font-weight: 600; color: var(--text); }
+.points { gap: .5rem 1.6rem; }
+.styles { margin-top: .6rem; color: var(--soft); font-size: .92rem; }
+
 @media (max-width: 720px) {
+  .top a { font-size: .92rem; }
+  .spec header { grid-template-columns: auto minmax(0, 1fr); }
+  .spec .big { grid-column: 1 / -1; }
+  .portrait { width: 4.2rem; height: 4.2rem; }
   .top { flex-direction: column-reverse; align-items: stretch; gap: 0; padding: .4rem 1rem 0; }
   .top nav { justify-content: space-between; }
   .top a, .top a:first-child { padding: .6rem .3rem; margin: 0; }
