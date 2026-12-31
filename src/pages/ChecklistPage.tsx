@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import { RAID_NAMES } from '../lib/raids';
-import { charKey, listed, plan, raidKey, setCheck, taskKey, update, useData, type Character } from '../lib/store';
+import { charKey, plan, raidKey, rosterOf, setCheck, shownInChecklist, taskKey, update, useData, type Character } from '../lib/store';
 import { DEFAULT_TASKS, isCurrent, type Task } from '../lib/tasks';
+import { CharacterPicker } from './CharacterPicker';
 
 const g = (n: number) => n.toLocaleString('ko-KR');
 
 export function ChecklistPage() {
   const d = useData();
   const [editing, setEditing] = useState(false);
-  const chars = [...listed(d)].sort((a, b) => (b.power ?? 0) - (a.power ?? 0));
+  const chars = rosterOf(d).filter(shownInChecklist).sort((a, b) => (b.power ?? 0) - (a.power ?? 0));
   const tasks = d.tasks.filter((t) => isCurrent(t, Date.now()));
   const perChar = tasks.filter((t) => t.scope === 'char');
   const perRoster = tasks.filter((t) => t.scope === 'roster');
@@ -36,8 +37,9 @@ export function ChecklistPage() {
       <p className="lede">초기화 시각이 따로 적힌 항목은 그때, 나머지는 수요일 오전 6시에 비워집니다.</p>
           <div className="progress"><progress max={total || 1} value={done} aria-label="진행" /><p><b>{done}</b>/{total} 완료{allRaids.length > 0 && <> · 받은 골드 <b>{g(earned)}G</b>, 남은 골드 {g(left)}G</>}</p></div>
           <section><h2>캐릭터</h2>
+            <CharacterPicker field="inChecklist" isShown={shownInChecklist} />
             {chars.length === 0
-              ? <p className="empty"><a href="#/">원정대</a>에서 캐릭터를 불러오면 캐릭터별 항목이 나옵니다.</p>
+              ? <p className="empty">{rosterOf(d).length > 0 ? '위에서 보여줄 캐릭터를 선택하세요.' : <><a href="#/">원정대</a>에서 캐릭터를 불러오면 캐릭터별 항목이 나옵니다.</>}</p>
               : <div className="scroll"><table className="grid">
                   <thead><tr><th scope="col">캐릭터</th><th scope="col">레이드 (주 2회)</th>{perChar.map((t) => <th scope="col" key={t.id} title={t.hint}>{t.label}{removeButton(t)}</th>)}</tr></thead>
                   <tbody>{chars.map((c, i) => (
