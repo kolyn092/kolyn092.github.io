@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { checkWeek } from './lib/store';
 import { untilReset } from './lib/week';
 import { RaidPage } from './pages/RaidPage';
@@ -29,12 +29,22 @@ export function App() {
     return () => { clearInterval(timer); window.removeEventListener('hashchange', onHash); document.removeEventListener('visibilitychange', tick); };
   }, []);
 
+  /** 상단 탭 바로 아래에 붙는 요소들이 쓰도록 탭 높이를 알려 준다. */
+  const top = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = top.current;
+    if (!el) return;
+    const o = new ResizeObserver(() => document.documentElement.style.setProperty('--top', `${el.offsetHeight}px`));
+    o.observe(el);
+    return () => o.disconnect();
+  }, []);
+
   const page = PAGES.find((p) => p.hash === (OLD_HASHES.includes(hash) ? '#/checklist' : hash)) ?? PAGES[0];
   useEffect(() => { document.title = `${page.label} · 로스트아크 도우미`; }, [page]);
 
   return (
     <>
-      <header className="top">
+      <header className="top" ref={top}>
         <nav aria-label="메뉴">
           {PAGES.map((p) => <a key={p.hash} href={p.hash} aria-current={p === page ? 'page' : undefined}>{p.label}</a>)}
         </nav>

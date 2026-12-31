@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { RAID_NAMES } from '../lib/raids';
 import { charKey, plan, raidKey, rosterOf, setCheck, shownInChecklist, taskKey, update, useData, type Character } from '../lib/store';
 import { DEFAULT_TASKS, isCurrent, type Task } from '../lib/tasks';
@@ -18,6 +18,13 @@ export function ChecklistPage() {
   const remove = (t: Task) => update((x) => ({ ...x, tasks: x.tasks.filter((y) => y.id !== t.id) }));
   const removeButton = (t: Task) => editing && <button type="button" className="remove" aria-label={`${t.label} 삭제`} onClick={() => remove(t)}>삭제</button>;
   const keyOf = (t: Task, c?: Character) => taskKey(d, t, c);
+
+  /** 제목 줄은 화면 위에 붙여 두려고 표와 나눠 그린다. 옆으로 민 위치와 칸 너비는 서로 맞춘다. */
+  const head = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  const follow = (from: HTMLElement, to: HTMLElement | null) => { if (to && to.scrollLeft !== from.scrollLeft) to.scrollLeft = from.scrollLeft; };
+  const cols = <colgroup><col className="c-name" /><col className="c-raid" />{perChar.map((t) => <col key={t.id} />)}</colgroup>;
+  const width = { minWidth: `${20.5 + perChar.length * 6.2}rem` };
 
   const plans = chars.map((c) => ({ c, picks: plan(d, c) }));
   const allRaids = plans.flatMap((p) => p.picks.map((k) => ({ ...k, key: raidKey(p.c, k.tier.raid) })));
@@ -40,8 +47,12 @@ export function ChecklistPage() {
             <CharacterPicker field="inChecklist" isShown={shownInChecklist} />
             {chars.length === 0
               ? <p className="empty">{rosterOf(d).length > 0 ? '위에서 보여줄 캐릭터를 선택하세요.' : <><a href="#/raids">이번주 어디를 갈까</a>에서 캐릭터를 불러오면 캐릭터별 항목이 나옵니다.</>}</p>
-              : <div className="scroll"><table className="grid">
-                  <thead><tr><th scope="col">캐릭터</th><th scope="col">레이드 (주 2회)</th>{perChar.map((t) => <th scope="col" key={t.id} title={t.hint}>{t.label}{removeButton(t)}</th>)}</tr></thead>
+              : <div>
+                <div className="gridhead" ref={head} onScroll={(e) => follow(e.currentTarget, body.current)}><table className="grid" role="presentation" style={width}>{cols}
+                  <tbody><tr><td>캐릭터</td><td>레이드 (주 2회)</td>{perChar.map((t) => <td key={t.id} title={t.hint}>{t.label}{removeButton(t)}</td>)}</tr></tbody>
+                </table></div>
+                <div className="scroll" ref={body} onScroll={(e) => follow(e.currentTarget, head.current)}><table className="grid" style={width}>{cols}
+                  <thead><tr>{['캐릭터', '레이드', ...perChar.map((t) => t.label)].map((x, i) => <th scope="col" key={i}><span className="sr">{x}</span></th>)}</tr></thead>
                   <tbody>{chars.map((c, i) => (
                     <tr key={charKey(c)}>
                       <th scope="row">{c.name}<small>{c.power === null ? '전투력 없음' : g(c.power)}</small></th>
@@ -54,7 +65,8 @@ export function ChecklistPage() {
                       {perChar.map((t) => <td key={t.id}><Check t={t} k={keyOf(t, c)} n={d.checks[keyOf(t, c)] ?? 0} name={`${c.name} ${t.label}`} /></td>)}
                     </tr>
                   ))}</tbody>
-                </table></div>}
+                </table></div>
+              </div>}
           </section>
           {groups.map((name) => (
             <section key={name}><h2>{name}</h2>

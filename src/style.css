@@ -124,14 +124,20 @@ label > input:not([type=checkbox], [type=radio]), label > select { display: bloc
 .boxes input { cursor: pointer; }
 .remove { min-height: 0; padding: .15rem .5rem; font-size: .82rem; color: var(--nightmare); }
 .grid .remove { margin-left: .4rem; }
+.grid .boxes { flex-wrap: wrap; }
 .count { min-width: 3.2rem; padding: .2rem .5rem; }
 .count.full { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .scroll { overflow-x: auto; }
-.grid { border-collapse: collapse; width: 100%; }
+.gridhead { position: sticky; top: var(--top, 0px); z-index: 1; overflow: hidden; background: var(--bg); border-bottom: 1px solid var(--line); }
+.grid { border-collapse: collapse; table-layout: fixed; width: 100%; }
+.c-name { width: 8rem; }
+.c-raid { width: 12.5rem; }
 .grid th, .grid td { border-top: 1px solid var(--line); padding: .45rem .9rem .45rem 0; text-align: left; }
-.grid thead th { border: 0; font-size: .87rem; line-height: 1.35; color: var(--soft); font-weight: 500; min-width: 5.6rem; vertical-align: bottom; word-break: keep-all; }
+.grid thead th { position: relative; height: 0; padding: 0; border: 0; }
+.gridhead td { border: 0; font-size: .87rem; line-height: 1.35; color: var(--soft); font-weight: 500; vertical-align: bottom; word-break: keep-all; overflow-wrap: anywhere; }
+.scroll tbody tr:first-child > * { border-top: 0; }
 .grid tbody th { font-weight: 650; }
-.grid th:first-child { position: sticky; left: 0; background: var(--bg); }
+.grid tbody th, .gridhead td:first-child { overflow-wrap: anywhere; position: sticky; left: 0; background: var(--bg); }
 .raids label { display: flex; align-items: center; gap: .5rem; min-height: 2rem; font-size: .95rem; color: var(--text); white-space: nowrap; }
 .raids label.done { color: var(--soft); }
 .newtask { margin: 0 0 1rem; }
