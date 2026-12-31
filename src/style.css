@@ -173,10 +173,6 @@ label > input:not([type=checkbox], [type=radio]), label > select { display: bloc
 .pip .advice { padding: .9rem 1.1rem; }
 .pip .now, .pip .pipstate { font-size: .82rem; color: var(--soft); margin-bottom: .35rem; }
 
-.chips { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: 1rem; }
-.chips button { min-height: 2.1rem; padding: .2rem .75rem; font-weight: 500; }
-.chips button[aria-pressed=true] { background: var(--accent-soft); border-color: var(--accent); }
-.chips small { margin-left: .4rem; color: var(--soft); }
 .hint { margin-top: 1rem; font-size: .87rem; color: var(--soft); }
 /* 캐릭터 스펙: 위에 캐릭터 카드, 왼쪽에 각인·아크 그리드, 오른쪽에 보석·장비 */
 .spec { margin-top: 1.25rem; }
@@ -207,6 +203,13 @@ label > input:not([type=checkbox], [type=radio]), label > select { display: bloc
 .tabs { display: flex; gap: .25rem; margin-top: .9rem; border-bottom: 1px solid var(--line); }
 .tabs button { min-height: 2.6rem; padding: 0 1.2rem; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--soft); font-weight: 600; }
 .tabs button[aria-pressed=true] { color: var(--text); border-bottom-color: var(--accent); }
+.roster { margin-top: .9rem; padding: 1rem 1.1rem; border-radius: 8px; background: var(--panel); }
+.roster ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: .5rem; }
+.roster button { display: flex; justify-content: space-between; align-items: center; gap: 1rem; width: 100%; min-height: 3.6rem; padding: .5rem .9rem; text-align: left; }
+.roster button[aria-pressed=true] { background: var(--accent-soft); border-color: var(--accent); }
+.roster b, .roster small { display: block; line-height: 1.4; }
+.roster small { color: var(--soft); font-size: .8rem; font-weight: 400; }
+.roster .end { text-align: right; }
 .tabs + .card { margin: .9rem 0 0; }
 .body { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: .9rem; margin-top: .9rem; align-items: start; }
 .body aside, .body .main { display: grid; gap: .9rem; min-width: 0; }
