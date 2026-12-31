@@ -73,7 +73,6 @@ export function SpecPage() {
 }
 
 function SpecView({ spec: s, at, tab, onTab, roster }: { spec: Spec; at: number; tab: Tab; onTab: (t: Tab) => void; roster: React.ReactNode }) {
-  const stat = (name: string) => s.stats.find((x) => x.name === name)?.value;
   const rest = s.stats.filter((x) => !MAIN_STATS.includes(x.name));
   const gear = s.gear.filter((x) => !isAcc(x)).sort((a, b) => rankOf(GEAR_ORDER, a.slot) - rankOf(GEAR_ORDER, b.slot));
   const acc = s.gear.filter(isAcc).sort((a, b) => rankOf(ACC_ORDER, a.slot) - rankOf(ACC_ORDER, b.slot));
@@ -98,7 +97,6 @@ function SpecView({ spec: s, at, tab, onTab, roster }: { spec: Spec; at: number;
             <div><dt>전투력</dt><dd>{s.power || '정보 없음'}</dd></div>
             <div><dt>아이템 레벨</dt><dd>{s.itemLevel || '정보 없음'}</dd></div>
           </dl>
-          <dl className="strip">{MAIN_STATS.map((x) => <div key={x}><dt>{x}</dt><dd>{stat(x) ?? '-'}</dd></div>)}</dl>
           <dl className="facts">
             {s.expedition > 0 && <div><dt>원정대 레벨</dt><dd>{s.expedition}</dd></div>}
             {s.level > 0 && <div><dt>전투 레벨</dt><dd>{s.level}</dd></div>}
@@ -167,12 +165,12 @@ function SpecView({ spec: s, at, tab, onTab, roster }: { spec: Spec; at: number;
             ))}</ul>}
           </section>
 
-          <div className="pair">
+          <div className="pair gearpair">
             <section><h2>장비</h2>{gear.length === 0 ? <None /> : <ul className="gears">{gear.map((x, i) => <li key={i}><GearCard x={x} /></li>)}</ul>}</section>
             <section><h2>장신구</h2>{acc.length === 0 ? <None /> : <ul className="gears">{acc.map((x, i) => <li key={i}><GearCard x={x} /></li>)}</ul>}
-              {sums.length > 0 && <div className="card sums"><h3>옵션 합계</h3><dl>{sums.map((x) => <div key={x.name + x.percent}><dt>{x.name}</dt><dd>+{g(x.value)}{x.percent && '%'}</dd></div>)}</dl></div>}
             </section>
           </div>
+          {sums.length > 0 && <section className="card sums"><h2>옵션 합계</h2><dl>{sums.map((x) => <div key={x.name + x.percent}><dt>{x.name}</dt><dd>+{g(x.value)}{x.percent && '%'}</dd></div>)}</dl></section>}
         </div>
       </div>}
       <p className="hint">{new Date(at).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' })}에 불러온 정보입니다. "스펙 보기"를 누르면 새로 불러옵니다.</p>
@@ -190,14 +188,38 @@ function Img({ src }: { src: string }) {
   return bad === src || !src.startsWith('https://') ? null : <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBad(src)} />;
 }
 
-const Opts = ({ list }: { list: Option[] }) => <>{list.map((o, i) => <span key={i} className="opt1"><i className={`rk rk-${o.rank}`}>{o.rank}</i>{o.name} +{g(o.value)}{o.percent && '%'}</span>)}</>;
+/** 장신구 카드는 칸이 좁아 긴 능력치 이름을 줄여 쓴다. */
+const shortName = (n: string) => n.replace('힘 / 민첩 / 지능', '힘민지');
+const Opts = ({ list }: { list: Option[] }) => <>{list.map((o, i) => <span key={i} className="opt1"><i className={`rk rk-${o.rank}`}>{o.rank}</i><span>{shortName(o.name)} +{g(o.value)}{o.percent && '%'}</span></span>)}</>;
+
+/** 연마는 고대 등급부터 할 수 있고 옵션 칸이 다섯이다(로펙 표시 기준). */
+const POLISH_SLOTS = 5;
+const canPolish = (x: Gear) => ['고대', '에스더'].includes(x.grade) || x.polished.length > 0;
+
+function Polish({ x }: { x: Gear }) {
+  if (!canPolish(x)) return <span className="nopolish">연마 불가 장비</span>;
+  const locked = Math.max(0, POLISH_SLOTS - x.polished.length);
+  return <>
+    <Opts list={x.polished} />
+    {Array.from({ length: locked }, (_, i) => <span key={i} className="lock" aria-hidden="true"><svg viewBox="0 0 12 14" width="9" height="11"><path d="M3 6V4a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" strokeWidth="1.6" /><rect x="1" y="6" width="10" height="7.5" rx="1.5" fill="currentColor" /></svg></span>)}
+    {locked > 0 && <span className="sr">연마 옵션 {POLISH_SLOTS}칸 중 {x.polished.length}칸 열림</span>}
+  </>;
+}
 
 function GearCard({ x }: { x: Gear }) {
-  const steps = [x.enhance > 0 && `슬롯 ${x.enhance}단계`, x.enchant > 0 && `위상 ${x.enchant}단계`, x.polish !== null && `연마 ${x.polish}단계`, x.ella > 0 && `엘라 ${x.ella}`].filter(Boolean);
-  return <More detail={x.detail} head={<>
+  const acc = isAcc(x);
+  const orb = x.slot.includes('보주');
+  const phase = x.enchant > 0 && <small>위상 {x.enchant}단계</small>;
+  const polish = <small>{x.polish === null && x.polished.length > 0 ? '연마' : `연마 ${x.polish ?? 0}단계`}</small>;
+  return <More detail={[{ title: x.name, lines: [] }, ...x.detail]} head={<>
     <span className="pic"><Img src={x.icon} /><small className={`gr-${x.grade}`}>{x.grade}</small><small>{x.itemLevel}</small></span>
-    <span className="what"><b>{x.slot}</b><small>{x.name}</small>{steps.map((t) => <small key={String(t)}>{t}</small>)}</span>
-    <span className="opts"><Opts list={x.infused} /><Opts list={x.polished} /></span>
+    {acc ? <>
+      <span className="opts"><span className="gname"><b>{x.slot}</b>{phase}</span><Opts list={x.infused} /></span>
+      <span className="opts polish"><span className="gname">{polish}</span><Polish x={x} /></span>
+    </> : <>
+      <span className="what"><b>{x.slot}</b>{x.enhance > 0 && <small>슬롯 {x.enhance}단계</small>}{phase}{!orb && polish}{x.ella > 0 && <small>엘라 {x.ella}</small>}{orb && <small>{x.name}</small>}</span>
+      {!orb && <span className="opts"><Opts list={x.infused} /><Polish x={x} /></span>}
+    </>}
   </>} />;
 }
 
