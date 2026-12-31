@@ -3,7 +3,7 @@ import { advise, setTable, Solver, type GemState, type Goal } from './gem';
 import { bestPicks, nextTier, recommend, keepDone } from './raids';
 import { dropExpired, nextReset, periods, weekIndex } from './week';
 import { DEFAULT_TASKS, isCurrent, syncTasks } from './tasks';
-import { plain, toSpec, tooltip } from './spec';
+import { options, plain, sumOptions, toSpec, tooltip } from './spec';
 import { cleanKey, fetchRoster } from './api';
 
 const goal = (g: Partial<Goal>): Goal => ({ will: 1, point: 1, core: 2, total: 4, useful: 0, ...g });
@@ -171,6 +171,18 @@ describe('캐릭터 스펙', () => {
     expect(s.gear[0]).toMatchObject({ itemLevel: '1,805', enhance: 5, enchant: 11 });
     expect(s.gems).toEqual([{ kind: '피해', level: 12, grade: '고대', skill: '베기', icon: 'https://x/g.png' }]);
     expect(s.skills).toEqual([{ name: '베기', icon: '', level: 14, type: '', tripods: ['강타'] }]);
+  });
+  it('글자색으로 옵션 등급을 읽고 같은 옵션을 더한다', () => {
+    const t = JSON.stringify({
+      Element_005: { type: 'ItemPartBox', value: { Element_000: '마력 주입 효과', Element_001: "기본 공격력 +0.78%<BR><FONT COLOR='#CE43FC'>스킬 위력 +0.92%</FONT><BR><FONT COLOR='#FE9600'>스킬 위력 +1.25%</FONT><BR><FONT COLOR='#91FE02'>힘 / 민첩 / 지능 +8,000</FONT>" } },
+      Element_006: { type: 'ItemPartBox', value: { Element_000: '연마 1단계', Element_001: "무기 공격력 <FONT color='fe9600'>+0.30%</FONT>" } },
+    });
+    const o = options(t);
+    expect(o.infused.map((x) => [x.name, x.value, x.percent, x.rank])).toEqual([['스킬 위력', 0.92, true, '상'], ['스킬 위력', 1.25, true, '최상'], ['힘 / 민첩 / 지능', 8000, false, '하']]);
+    expect(o.polished).toEqual([{ name: '무기 공격력', value: 0.3, percent: true, rank: '최상' }]);
+    const s = toSpec({ ArmoryProfile: { CharacterName: '나' }, ArmoryEquipment: [{ Type: '목걸이', Tooltip: t }, { Type: '반지', Tooltip: '깨진 값' }] })!;
+    expect(s.gear.map((x) => x.polish)).toEqual([1, null]);
+    expect(sumOptions(s.gear)[0]).toEqual({ name: '스킬 위력', value: 2.17, percent: true });
   });
   it('비어 있는 응답을 견딘다', () => {
     expect(toSpec({ ArmoryProfile: null })).toBeNull();
