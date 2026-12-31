@@ -107,7 +107,6 @@ label > input:not([type=checkbox], [type=radio]), label > select { display: bloc
 .progress progress::-webkit-progress-bar { background: var(--line); }
 .progress progress::-webkit-progress-value { background: var(--accent); }
 .progress progress::-moz-progress-bar { background: var(--accent); }
-.left { margin-top: 1rem; color: var(--soft); }
 .tasks { display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: 0 2rem; }
 .tasks li { display: flex; align-items: center; justify-content: space-between; gap: .5rem; border-top: 1px solid var(--line); }
 .check { display: flex; align-items: center; gap: .7rem; min-height: 2.75rem; color: var(--text); font-size: 1rem; cursor: pointer; }
@@ -123,7 +122,7 @@ label > input:not([type=checkbox], [type=radio]), label > select { display: bloc
 .scroll { overflow-x: auto; }
 .grid { border-collapse: collapse; width: 100%; }
 .grid th, .grid td { border-top: 1px solid var(--line); padding: .45rem .9rem .45rem 0; text-align: left; }
-.grid thead th { border: 0; font-size: .87rem; color: var(--soft); font-weight: 500; white-space: nowrap; }
+.grid thead th { border: 0; font-size: .87rem; line-height: 1.35; color: var(--soft); font-weight: 500; min-width: 5.6rem; vertical-align: bottom; word-break: keep-all; }
 .grid tbody th { font-weight: 650; }
 .grid th:first-child { position: sticky; left: 0; background: var(--bg); }
 .raids label { display: flex; align-items: center; gap: .5rem; min-height: 2rem; font-size: .95rem; color: var(--text); white-space: nowrap; }

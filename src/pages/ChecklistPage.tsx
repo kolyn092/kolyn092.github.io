@@ -1,25 +1,24 @@
 import { useState } from 'react';
 import { RAID_NAMES } from '../lib/raids';
-import { DEFAULT_TASKS, charKey, listed, plan, raidKey, setCheck, taskKey, tasksOf, update, useData, weeklyLeft, type Character, type ListId } from '../lib/store';
-import { isCurrent, type Task } from '../lib/tasks';
+import { charKey, listed, plan, raidKey, setCheck, taskKey, update, useData, type Character } from '../lib/store';
+import { DEFAULT_TASKS, isCurrent, type Task } from '../lib/tasks';
 
 const g = (n: number) => n.toLocaleString('ko-KR');
 
-export function ChecklistPage({ list }: { list: ListId }) {
+export function ChecklistPage() {
   const d = useData();
   const [editing, setEditing] = useState(false);
   const chars = [...listed(d)].sort((a, b) => (b.power ?? 0) - (a.power ?? 0));
-  const tasks = tasksOf(d, list);
+  const tasks = d.tasks.filter((t) => isCurrent(t, Date.now()));
   const perChar = tasks.filter((t) => t.scope === 'char');
   const perRoster = tasks.filter((t) => t.scope === 'roster');
-  const groupOf = (t: Task) => t.group ?? (list === 'weekly' ? '원정대' : '직접 추가한 항목');
+  const groupOf = (t: Task) => t.group ?? '직접 추가한 항목';
   const groups = [...new Set(perRoster.map(groupOf))];
-  const weekly = list === 'wednesday' ? weeklyLeft(d) : [];
-  const remove = (t: Task) => update((x) => ({ ...x, tasks: { ...x.tasks, [list]: x.tasks[list].filter((y) => y.id !== t.id) } }));
+  const remove = (t: Task) => update((x) => ({ ...x, tasks: x.tasks.filter((y) => y.id !== t.id) }));
   const removeButton = (t: Task) => editing && <button type="button" className="remove" aria-label={`${t.label} 삭제`} onClick={() => remove(t)}>삭제</button>;
-  const keyOf = (t: Task, c?: Character) => taskKey(d, list, t, c);
+  const keyOf = (t: Task, c?: Character) => taskKey(d, t, c);
 
-  const plans = list === 'weekly' ? chars.map((c) => ({ c, picks: plan(d, c) })) : [];
+  const plans = chars.map((c) => ({ c, picks: plan(d, c) }));
   const allRaids = plans.flatMap((p) => p.picks.map((k) => ({ ...k, key: raidKey(p.c, k.tier.raid) })));
   const earned = allRaids.reduce((a, r) => a + (d.checks[r.key] ?? 0), 0);
   const left = allRaids.filter((r) => !r.done).reduce((a, r) => a + r.gold, 0);
@@ -31,37 +30,36 @@ export function ChecklistPage({ list }: { list: ListId }) {
   return (
     <>
       <div className="title">
-        <h1>{list === 'weekly' ? '주간 체크리스트' : '로요일 체크리스트'}</h1>
+        <h1>체크리스트</h1>
         <button type="button" onClick={() => setEditing(!editing)} aria-pressed={editing}>{editing ? '삭제 끝내기' : '항목 삭제'}</button>
       </div>
-      <p className="lede">{list === 'weekly' ? '수요일 오전 6시에 모두 비워집니다.' : '매주 끝낼 일과 살 것입니다. 초기화 시각이 따로 적힌 항목은 그때, 나머지는 수요일 오전 6시에 비워집니다.'}</p>
-          <div className="progress"><progress max={total || 1} value={done} aria-label="진행" /><p><b>{done}</b>/{total} 완료{list === 'weekly' && allRaids.length > 0 && <> · 받은 골드 <b>{g(earned)}G</b>, 남은 골드 {g(left)}G</>}</p></div>
-          {weekly.length > 0 && <p className="left"><a href="#/weekly">주간 체크리스트</a>에 남은 일: {weekly.join(', ')}</p>}
-          {groups.map((name) => (
-            <section key={name}><h2>{name}</h2>
-              <ul className="tasks">{perRoster.filter((t) => groupOf(t) === name).map((t) => <li key={t.id}><Check t={t} k={keyOf(t)} n={d.checks[keyOf(t)] ?? 0} withLabel />{removeButton(t)}</li>)}</ul>
-            </section>
-          ))}
+      <p className="lede">초기화 시각이 따로 적힌 항목은 그때, 나머지는 수요일 오전 6시에 비워집니다.</p>
+          <div className="progress"><progress max={total || 1} value={done} aria-label="진행" /><p><b>{done}</b>/{total} 완료{allRaids.length > 0 && <> · 받은 골드 <b>{g(earned)}G</b>, 남은 골드 {g(left)}G</>}</p></div>
           <section><h2>캐릭터</h2>
             {chars.length === 0
               ? <p className="empty"><a href="#/">원정대</a>에서 캐릭터를 불러오면 캐릭터별 항목이 나옵니다.</p>
               : <div className="scroll"><table className="grid">
-                  <thead><tr><th scope="col">캐릭터</th>{list === 'weekly' && <th scope="col">레이드 (주 2회)</th>}{perChar.map((t) => <th scope="col" key={t.id} title={t.hint}>{t.label}{removeButton(t)}</th>)}</tr></thead>
+                  <thead><tr><th scope="col">캐릭터</th><th scope="col">레이드 (주 2회)</th>{perChar.map((t) => <th scope="col" key={t.id} title={t.hint}>{t.label}{removeButton(t)}</th>)}</tr></thead>
                   <tbody>{chars.map((c, i) => (
                     <tr key={charKey(c)}>
                       <th scope="row">{c.name}<small>{c.power === null ? '전투력 없음' : g(c.power)}</small></th>
-                      {list === 'weekly' && <td className="raids">{plans[i].picks.map((p) => (
+                      <td className="raids">{plans[i].picks.map((p) => (
                         <label key={p.tier.raid} className={p.done ? 'done' : ''}>
                           <input type="checkbox" checked={p.done} onChange={(e) => setCheck(raidKey(c, p.tier.raid), e.target.checked ? p.gold : null)} />
                           <span>{RAID_NAMES[p.tier.raid]} <b className={`lv-${p.tier.level}`}>{p.tier.level}</b></span>
                         </label>
-                      ))}{plans[i].picks.length === 0 && <span className="muted">갈 수 있는 레이드 없음</span>}</td>}
+                      ))}{plans[i].picks.length === 0 && <span className="muted">갈 수 있는 레이드 없음</span>}</td>
                       {perChar.map((t) => <td key={t.id}><Check t={t} k={keyOf(t, c)} n={d.checks[keyOf(t, c)] ?? 0} name={`${c.name} ${t.label}`} /></td>)}
                     </tr>
                   ))}</tbody>
                 </table></div>}
           </section>
-      <AddTask list={list} />
+          {groups.map((name) => (
+            <section key={name}><h2>{name}</h2>
+              <ul className="tasks">{perRoster.filter((t) => groupOf(t) === name).map((t) => <li key={t.id}><Check t={t} k={keyOf(t)} n={d.checks[keyOf(t)] ?? 0} withLabel />{removeButton(t)}</li>)}</ul>
+            </section>
+          ))}
+      <AddTask />
     </>
   );
 }
@@ -86,11 +84,10 @@ function Check({ t, k, n, withLabel, name }: { t: Task; k: string; n: number; wi
   );
 }
 
-function AddTask({ list }: { list: ListId }) {
+function AddTask() {
   const d = useData();
-  const tasks = d.tasks[list];
-  const add = (more: Task[]) => update((x) => ({ ...x, tasks: { ...x.tasks, [list]: [...x.tasks[list], ...more] } }));
-  const missing = DEFAULT_TASKS[list].filter((t) => isCurrent(t, Date.now()) && !tasks.some((x) => x.id === t.id));
+  const add = (more: Task[]) => update((x) => ({ ...x, tasks: [...x.tasks, ...more] }));
+  const missing = DEFAULT_TASKS.filter((t) => isCurrent(t, Date.now()) && !d.tasks.some((x) => x.id === t.id));
   return (
     <section>
       <h2>항목 추가</h2>

@@ -7,10 +7,12 @@ import { GemPage } from './pages/GemPage';
 
 const PAGES = [
   { hash: '#/', label: '원정대' },
-  { hash: '#/weekly', label: '주간' },
-  { hash: '#/wednesday', label: '로요일' },
+  { hash: '#/checklist', label: '체크리스트' },
   { hash: '#/gem', label: '젬 가공' },
 ];
+
+/** 합치기 전 화면 주소. 즐겨찾기가 계속 열리게 한다. */
+const OLD_HASHES = ['#/weekly', '#/wednesday'];
 
 export function App() {
   const [hash, setHash] = useState(location.hash);
@@ -25,7 +27,7 @@ export function App() {
     return () => { clearInterval(timer); window.removeEventListener('hashchange', onHash); document.removeEventListener('visibilitychange', tick); };
   }, []);
 
-  const page = PAGES.find((p) => p.hash === hash) ?? PAGES[0];
+  const page = PAGES.find((p) => p.hash === (OLD_HASHES.includes(hash) ? '#/checklist' : hash)) ?? PAGES[0];
   useEffect(() => { document.title = `${page.label} · 로스트아크 도우미`; }, [page]);
 
   return (
@@ -38,8 +40,7 @@ export function App() {
       </header>
       <main>
         {page.hash === '#/' && <RosterPage />}
-        {page.hash === '#/weekly' && <ChecklistPage key="weekly" list="weekly" />}
-        {page.hash === '#/wednesday' && <ChecklistPage key="wednesday" list="wednesday" />}
+        {page.hash === '#/checklist' && <ChecklistPage />}
         {page.hash === '#/gem' && <GemPage />}
       </main>
     </>
