@@ -1,4 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { captureSupported, startCapture, type Status } from '../lib/capture';
+import type { Reading } from '../lib/vision';
 import { BASE_COST, GEM_TYPES, GRADES, apply, available, isUseful, type Advice, type GemState, type Goal, type Grade, type Option, type Role, type Stat } from '../lib/gem';
 import type { Request } from '../lib/gem.worker';
 
@@ -65,6 +68,10 @@ export function GemPage() {
   const rank = total >= 19 ? '고대' : total >= 16 ? '유물' : '전설';
 
   const go = (next: S) => { setHistory((h) => [...h.slice(-30), s]); setS(next); };
+  const onReading = (r: Reading) => setS((x) => {
+    const next: S = { ...x, grade: r.grade, type: r.type, fx: r.fx, lv: r.lv, left: r.left, rerolls: r.rerolls, cost: r.cost, offered: r.offered, pending: null };
+    return JSON.stringify(next) === JSON.stringify(x) ? x : next;
+  });
   const reset = (grade = s.grade, t = s.type, role = s.role) => { setHistory([]); setS(start(grade, t, role, t === s.type ? s.fx : undefined)); };
   const label = (o: Option) => {
     if (o.k === 'stat') return `${names[o.stat]} ${o.d > 0 ? '+' : '−'}${Math.abs(o.d)}`;
@@ -82,6 +89,12 @@ export function GemPage() {
     return <button type="button" key={text} className="opt" aria-pressed={on} aria-label={label(o)} disabled={!available(o, state) || (!on && s.offered.length >= 4)} onClick={() => toggle(o)}>{text}</button>;
   };
 
+  const verdict = s.pending !== null ? <p className="muted">바뀐 효과를 고르세요.</p>
+    : finished ? <><h2 className="verdict finish">가공을 모두 썼습니다</h2><p>합 {total}, {rank} 젬입니다.</p></>
+    : !ready ? <p className="muted">항목을 {4 - s.offered.length}개 더 고르세요.</p>
+    : !advice ? <p className="muted">계산하고 있습니다.</p>
+    : <Result a={advice} />;
+
   return (
     <>
       <div className="title"><h1>젬 가공</h1>
@@ -90,7 +103,11 @@ export function GemPage() {
           <button type="button" onClick={() => reset()}>새 젬</button>
         </div>
       </div>
-      <p className="lede">게임 화면에 뜬 항목 4개를 누르면, 목표에 가장 가까워지는 행동을 알려줍니다.</p>
+      <p className="lede">화면 인식을 켜거나, 게임 화면에 뜬 항목 4개를 직접 누르면 목표에 가장 가까워지는 행동을 알려줍니다.</p>
+      <Recognizer onReading={onReading}>
+        <p className="now">{type.label} · {names.map((n, i) => `${n} ${s.lv[i]}`).join(' · ')} · {s.left}회 남음</p>
+        {verdict}
+      </Recognizer>
 
       <div className="gem">
         <div>
@@ -156,9 +173,7 @@ export function GemPage() {
                 </div>
               </section>
               <section className="advice" aria-live="polite">
-                {!ready ? <p className="muted">항목을 {4 - s.offered.length}개 더 고르세요.</p>
-                  : !advice ? <p className="muted">계산하고 있습니다.</p>
-                  : <Result a={advice} />}
+                {verdict}
               </section>
               {ready && (
                 <section><h2>게임에서 한 행동</h2>
@@ -176,6 +191,55 @@ export function GemPage() {
         <p>게임의 공식 젬 가공 확률표로 남은 횟수 끝까지의 경우를 모두 계산합니다. 효과가 바뀔 때 나머지 두 효과는 같은 확률로 나온다고 보고, 다른 항목 보기는 5회까지만 계산에 넣습니다. 가공 비용은 추천에 반영하지 않습니다.</p>
       </details>
     </>
+  );
+}
+
+const STATUS: Record<Status['s'], string> = {
+  loading: '글자 인식을 준비하고 있습니다', searching: '젬 가공 창을 찾고 있습니다', reading: '읽고 있습니다',
+  ok: '인식 중', partial: '', error: '',
+};
+
+/** 화면 공유 켜기와, 추천을 게임 위에 띄우는 작은 창 */
+function Recognizer({ onReading, children }: { onReading: (r: Reading) => void; children: ReactNode }) {
+  const [status, setStatus] = useState<Status | null>(null);
+  const [pip, setPip] = useState<Window | null>(null);
+  const stop = useRef<(() => void) | null>(null);
+  const alive = useRef(true);
+  const handler = useRef(onReading);
+  handler.current = onReading;
+  const pipApi = (window as unknown as { documentPictureInPicture?: { requestWindow(o: { width: number; height: number }): Promise<Window> } }).documentPictureInPicture;
+
+  useEffect(() => { alive.current = true; return () => { alive.current = false; stop.current?.(); }; }, []);
+  useEffect(() => () => pip?.close(), [pip]);
+
+  async function begin() {
+    setStatus({ s: 'loading' });
+    try {
+      const end = await startCapture(setStatus, (r) => handler.current(r), () => { stop.current = null; setStatus((x) => (x?.s === 'error' ? x : null)); });
+      if (alive.current) stop.current = end; else end();
+    } catch (e) {
+      const denied = e instanceof DOMException && e.name === 'NotAllowedError';
+      setStatus(denied ? null : { s: 'error', message: '화면 공유를 시작하지 못했습니다. 다시 눌러 보세요.' });
+    }
+  }
+  async function popOut() {
+    const w = await pipApi!.requestWindow({ width: 360, height: 210 });
+    document.querySelectorAll('style, link[rel=stylesheet]').forEach((n) => w.document.head.append(n.cloneNode(true)));
+    w.document.body.className = 'pip';
+    w.addEventListener('pagehide', () => setPip(null));
+    setPip(w);
+  }
+
+  if (!captureSupported()) return <p className="muted">화면 인식은 PC의 크롬이나 엣지에서 쓸 수 있습니다.</p>;
+  const on = status !== null && status.s !== 'error';
+  const text = status?.s === 'partial' ? `못 읽은 값: ${status.missing.join(', ')}` : status?.s === 'error' ? status.message : status ? STATUS[status.s] : '';
+  return (
+    <div className="scan">
+      {on ? <button type="button" onClick={() => stop.current?.()}>화면 인식 끄기</button> : <button type="button" className="primary" onClick={begin}>화면 인식 켜기</button>}
+      {pipApi && !pip && <button type="button" onClick={popOut}>작은 창으로 띄우기</button>}
+      <p role="status" className={status?.s === 'partial' || status?.s === 'error' ? 'warn' : status?.s === 'ok' ? 'live' : 'muted'}>{text || '공유할 화면으로 로스트아크 창을 고르세요. 화면은 이 PC 안에서만 처리됩니다.'}</p>
+      {pip && createPortal(<><p className="pipstate">{text}</p>{children}</>, pip.document.body)}
+    </div>
   );
 }
 

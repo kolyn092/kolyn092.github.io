@@ -1,19 +1,19 @@
 /* 바탕은 깨끗하게 두고, 색은 누를 것(accent)·난이도·골드에만 쓴다. */
 :root {
-  color-scheme: light dark;
-  --bg: light-dark(#ffffff, #0d0f1c);
-  --panel: light-dark(#f3f4fc, #181b2f);
-  --line: light-dark(#dfe2f0, #2a2e49);
-  --text: light-dark(#14172b, #eceefb);
-  --soft: light-dark(#5b6080, #9ba1c4);
-  --accent: light-dark(#3b4be0, #8b9bff);
-  --on-accent: light-dark(#fff, #0d0f1c);
-  --accent-soft: light-dark(#e2e6ff, #2a3166);
-  --normal: light-dark(#14784a, #5fd99a);
-  --hard: light-dark(#1266c4, #62b4ff);
-  --master: light-dark(#8231c9, #cb92ff);
-  --nightmare: light-dark(#cf1f45, #ff7189);
-  --gold: light-dark(#946000, #ffcd57);
+  color-scheme: dark;
+  --bg: #0d0f1c;
+  --panel: #181b2f;
+  --line: #2a2e49;
+  --text: #eceefb;
+  --soft: #9ba1c4;
+  --accent: #8b9bff;
+  --on-accent: #0d0f1c;
+  --accent-soft: #2a3166;
+  --normal: #5fd99a;
+  --hard: #62b4ff;
+  --master: #cb92ff;
+  --nightmare: #ff7189;
+  --gold: #ffcd57;
   font-family: 'Pretendard Variable', 'Malgun Gothic', sans-serif;
   font-variant-numeric: tabular-nums;
 }
@@ -149,6 +149,12 @@ label > input:not([type=checkbox], [type=radio]), label > select { display: bloc
 .outcomes { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
 .outcomes button { text-align: left; display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
 .outcomes small { color: var(--soft); font-weight: 500; white-space: nowrap; }
+
+.scan { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin-bottom: 1.5rem; }
+.scan .warn { color: var(--gold); }
+.scan .live { color: var(--normal); }
+.pip { padding: .9rem 1.1rem; background: var(--panel); }
+.pip .now, .pip .pipstate { font-size: .82rem; color: var(--soft); margin-bottom: .35rem; }
 
 @media (max-width: 720px) {
   .top { flex-direction: column-reverse; align-items: stretch; gap: 0; padding: .4rem 1rem 0; }
