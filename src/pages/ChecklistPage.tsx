@@ -39,7 +39,7 @@ export function ChecklistPage() {
           <section><h2>캐릭터</h2>
             <CharacterPicker field="inChecklist" isShown={shownInChecklist} />
             {chars.length === 0
-              ? <p className="empty">{rosterOf(d).length > 0 ? '위에서 보여줄 캐릭터를 선택하세요.' : <><a href="#/">원정대</a>에서 캐릭터를 불러오면 캐릭터별 항목이 나옵니다.</>}</p>
+              ? <p className="empty">{rosterOf(d).length > 0 ? '위에서 보여줄 캐릭터를 선택하세요.' : <><a href="#/raids">이번주 어디를 갈까</a>에서 캐릭터를 불러오면 캐릭터별 항목이 나옵니다.</>}</p>
               : <div className="scroll"><table className="grid">
                   <thead><tr><th scope="col">캐릭터</th><th scope="col">레이드 (주 2회)</th>{perChar.map((t) => <th scope="col" key={t.id} title={t.hint}>{t.label}{removeButton(t)}</th>)}</tr></thead>
                   <tbody>{chars.map((c, i) => (

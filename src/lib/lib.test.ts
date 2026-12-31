@@ -3,6 +3,7 @@ import { advise, setTable, Solver, type GemState, type Goal } from './gem';
 import { bestPicks, nextTier, recommend, keepDone } from './raids';
 import { dropExpired, nextReset, periods, weekIndex } from './week';
 import { DEFAULT_TASKS, isCurrent, syncTasks } from './tasks';
+import { plain, toSpec, tooltip } from './spec';
 import { cleanKey, fetchRoster } from './api';
 
 const goal = (g: Partial<Goal>): Goal => ({ will: 1, point: 1, core: 2, total: 4, useful: 0, ...g });
@@ -140,5 +141,39 @@ describe('API', () => {
     await expect(fetchRoster('x', 'k')).rejects.toThrow('찾지 못했습니다');
     vi.stubGlobal('fetch', async () => new Response('{}', { status: 401 }));
     await expect(fetchRoster('x', 'k')).rejects.toThrow('API 키');
+  });
+});
+
+describe('캐릭터 스펙', () => {
+  const tip = JSON.stringify({
+    Element_000: { type: 'NameTagBox', value: '<P>이름</P>' },
+    Element_001: { type: 'ItemTitle', value: { leftStr0: '<FONT>고대 무기</FONT>', leftStr2: '<FONT>아이템 레벨 1,805</FONT>', slotData: { iconPath: 'https://x/가.png' } } },
+    Element_002: { type: 'ItemPartBox', value: { Element_000: '<FONT>기본 효과</FONT>', Element_001: '무기 공격력 +1<BR>힘 +2' } },
+    Element_003: null,
+  });
+  it('툴팁을 글자만 남겨 묶는다', () => {
+    expect(tooltip(tip)).toEqual([{ title: '', lines: ['고대 무기', '아이템 레벨 1,805'] }, { title: '기본 효과', lines: ['무기 공격력 +1', '힘 +2'] }]);
+    expect(tooltip('<b>공격력</b> 증가')).toEqual([{ title: '', lines: ['공격력 증가'] }]);
+    expect([tooltip(null), tooltip('{}'), tooltip('null')]).toEqual([[], [], []]);
+    expect(plain('&lt;img&gt;<img src=x onerror=1>')).toBe('<img>');
+  });
+  it('공식 문서 V11 필드를 읽는다', () => {
+    const s = toSpec({
+      ArmoryProfile: { CharacterName: '나', CombatPower: '13,890.95', TownLevel: 70, TownName: '섬' },
+      ArmoryEquipment: [{ Type: '무기', Name: '검', Grade: '고대', EnhanceLevel: 5, EnchantLevel: 11, Tooltip: tip }],
+      ArmorySkills: [
+        { Name: '베기', Level: 14, Tripods: [{ Name: '강타', IsSelected: true }, { Name: '회피', IsSelected: false }], DamageGem: { Name: '보석', Level: 'Lv.12', Grade: '고대', Icon: 'https://x/g.png' }, HasteGem: null },
+        { Name: '안 씀', Level: 1, Tripods: null, DamageGem: null, HasteGem: null },
+      ],
+      ArkPassive: { Title: '직업', Styles: [{ Name: '가', IsLearned: true }, { Name: '나', IsLearned: false }], Stats: [{ Name: '치명', Point: 16 }] },
+    })!;
+    expect(s).toMatchObject({ power: '13,890.95', town: '섬 Lv.70', styles: [{ name: '가', icon: '' }], arkStats: [{ name: '치명', point: 16 }], engravings: [], grid: [] });
+    expect(s.gear[0]).toMatchObject({ itemLevel: '1,805', enhance: 5, enchant: 11 });
+    expect(s.gems).toEqual([{ kind: '피해', level: 12, grade: '고대', skill: '베기', icon: 'https://x/g.png' }]);
+    expect(s.skills).toEqual([{ name: '베기', icon: '', level: 14, type: '', tripods: ['강타'] }]);
+  });
+  it('비어 있는 응답을 견딘다', () => {
+    expect(toSpec({ ArmoryProfile: null })).toBeNull();
+    expect(toSpec({ ArmoryProfile: { CharacterName: '나' }, ArmoryEquipment: null, ArkGrid: null })?.gear).toEqual([]);
   });
 });
