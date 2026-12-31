@@ -170,9 +170,9 @@ function SpecView({ spec: s, at, tab, onTab, roster }: { spec: Spec; at: number;
           <div className="pair">
             <section><h2>장비</h2>{gear.length === 0 ? <None /> : <ul className="gears">{gear.map((x, i) => <li key={i}><GearCard x={x} /></li>)}</ul>}</section>
             <section><h2>장신구</h2>{acc.length === 0 ? <None /> : <ul className="gears">{acc.map((x, i) => <li key={i}><GearCard x={x} /></li>)}</ul>}
-              {sums.length > 0 && <div className="card sums"><h3>옵션 합계</h3><dl>{sums.map((x) => <div key={x.name + x.percent}><dt>{x.name}</dt><dd>+{g(x.value)}{x.percent && '%'}</dd></div>)}</dl></div>}
             </section>
           </div>
+          {sums.length > 0 && <section className="card sums"><h2>옵션 합계</h2><dl>{sums.map((x) => <div key={x.name + x.percent}><dt>{x.name}</dt><dd>+{g(x.value)}{x.percent && '%'}</dd></div>)}</dl></section>}
         </div>
       </div>}
       <p className="hint">{new Date(at).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' })}에 불러온 정보입니다. "스펙 보기"를 누르면 새로 불러옵니다.</p>
