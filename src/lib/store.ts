@@ -28,6 +28,8 @@ export interface Data {
   periods: Periods;
   /** 횟수. 레이드 항목은 받은 골드를 저장한다. */
   checks: Record<string, number>;
+  /** 찾는 중인 수집품. favKey로 만든 값 */
+  favorites: string[];
 }
 
 const KEY = 'loa-helper:v3';
@@ -40,7 +42,7 @@ const KNOWN = DEFAULT_TASKS.map((t) => t.id);
 const initial = (): Data => ({
   characters: [], server: '', lastSearch: '', fetchedAt: null, mode: 'party',
   tasks: DEFAULT_TASKS, known: KNOWN,
-  periods: periods(Date.now()), checks: {},
+  periods: periods(Date.now()), checks: {}, favorites: [],
 });
 
 const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -139,6 +141,10 @@ export const setCheck = (key: string, value: number | null) => update((d) => {
   else checks[key] = value;
   return { ...d, checks };
 });
+
+export const favKey = (kind: string, name: string) => `${kind}|${name}`;
+export const toggleFavorite = (key: string) =>
+  update((d) => ({ ...d, favorites: d.favorites.includes(key) ? d.favorites.filter((k) => k !== key) : [...d.favorites, key] }));
 
 export const patchCharacter = (key: string, patch: Partial<Character>) =>
   update((d) => ({ ...d, characters: d.characters.map((c) => (charKey(c) === key ? { ...c, ...patch } : c)) }));
