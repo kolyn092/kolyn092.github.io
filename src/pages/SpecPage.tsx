@@ -104,6 +104,14 @@ function SpecView({ spec: s, at }: { spec: Spec; at: number }) {
               </>} /></li>
             ))}</ul>}
           </section>
+          <section className="card"><h2>아크 패시브</h2>
+            <div className="ark">
+              <div className="arkname">{(s.arkIcon || s.styles[0]) && <Img src={s.arkIcon || s.styles[0].icon} />}<p><small>직업 각인</small><b>{s.arkTitle || s.styles.map((x) => x.name).join(', ') || '정보 없음'}</b></p></div>
+              {points > 0 && <div><p className="ptitle">전투 특성<span>{points} 포인트</span></p>
+                <div className="barline" aria-hidden="true">{s.arkStats.map((x, i) => x.point > 0 && <i key={x.name} className={`st${i % 4}`} style={{ flexGrow: x.point }} />)}</div>
+                <ul className="legend">{s.arkStats.map((x, i) => <li key={x.name}><i className={`st${i % 4}`} />{x.name} <b>{x.point}</b></li>)}</ul></div>}
+            </div>
+          </section>
           <section className="card"><h2>아크 그리드</h2>
             {sides.length === 0 && <None />}
             {sides.map(({ side, cores: list }) => <div key={side} className={`side ${side}`}><h3>{side}</h3><ul>{list.map((x) => (
@@ -140,15 +148,6 @@ function SpecView({ spec: s, at }: { spec: Spec; at: number }) {
               </>} /></li>
             ))}</ul>)}</div>
           </section>}
-
-          <section className="card"><h2>아크 패시브</h2>
-            <div className="pair ark">
-              <div className="arkname">{(s.arkIcon || s.styles[0]) && <Img src={s.arkIcon || s.styles[0].icon} />}<p><small>직업 각인</small><b>{s.arkTitle || s.styles.map((x) => x.name).join(', ') || '정보 없음'}</b></p></div>
-              {points > 0 && <div><p className="ptitle">전투 특성<span>{points} 포인트</span></p>
-                <div className="barline" aria-hidden="true">{s.arkStats.map((x, i) => x.point > 0 && <i key={x.name} className={`st${i % 4}`} style={{ flexGrow: x.point }} />)}</div>
-                <ul className="legend">{s.arkStats.map((x, i) => <li key={x.name}><i className={`st${i % 4}`} />{x.name} <b>{x.point}</b></li>)}</ul></div>}
-            </div>
-          </section>
 
           {s.skills.length > 0 && <section className="card"><h2>스킬</h2><ul className="skills">{s.skills.map((x) => (
             <li key={x.name}><Img src={x.icon} /><p><b>{x.name}</b><small>{x.tripods.join(', ')}</small></p><span>Lv.{x.level}</span></li>

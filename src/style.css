@@ -265,6 +265,7 @@ summary.row1:hover b { color: var(--accent); }
 .cores.혼돈 li { background: #261f3b; }
 .cores img { width: 2.2rem; height: 2.2rem; }
 .cores span b, .cores span small { display: block; }
+.ark { display: grid; gap: .9rem; }
 .arkname { display: flex; align-items: center; gap: .8rem; }
 .arkname img { width: 3.2rem; height: 3.2rem; }
 .arkname small, .arkname b { display: block; }
@@ -272,8 +273,8 @@ summary.row1:hover b { color: var(--accent); }
 .ptitle { display: flex; justify-content: space-between; font-size: .85rem; }
 .barline { display: flex; gap: 2px; height: .55rem; margin: .4rem 0; border-radius: 3px; overflow: hidden; }
 .barline i { flex: 1 1 0; }
-.legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2rem .8rem; font-size: .88rem; }
-.legend i { display: inline-block; width: .5rem; height: .5rem; margin-right: .35rem; border-radius: 1px; }
+.legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2rem .5rem; font-size: .82rem; }
+.legend i { display: inline-block; width: .5rem; height: .5rem; margin-right: .25rem; border-radius: 1px; }
 .st0 { background: #e5476d; }
 .st1 { background: #a889f0; }
 .st2 { background: #1fb3a2; }
