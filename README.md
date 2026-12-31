@@ -1,11 +1,23 @@
-# kolyn092.github.io
+# 로스트아크 도우미
 
-## ❓ 용도
+https://kolyn092.github.io/
 
-- 개인적으로 사용하고 싶은 기능들 구현
+- **원정대**: 캐릭터명으로 원정대를 불러와 전투력에 맞는 주간 레이드와 예상 골드를 보여줍니다.
+- **주간**: 캐릭터별·원정대 주간 체크리스트. 수요일 오전 6시(KST)에 초기화됩니다.
+- **로요일**: 수요일 초기화 직후 할 일 체크리스트.
+- **젬 가공**: 화면에 뜬 항목 4개를 넣으면 목표 달성 확률이 가장 높은 행동을 알려줍니다.
 
-## 🛠️ 기술 스택
+원정대 조회에는 [로스트아크 Open API](https://developer-lostark.game.onstove.com) 키가 필요합니다. 키와 모든 기록은 사용자의 브라우저(localStorage)에만 저장됩니다. **키를 이 저장소에 넣지 마세요.**
 
-- React 18
-- JavaScript (ES6+)
-- CSS3
+## 개발
+
+```sh
+npm ci
+npm run dev
+npm test
+npm run build
+```
+
+`main`에 병합하면 GitHub Actions가 빌드 결과를 `gh-pages` 브랜치에 올립니다.
+
+게임 수치는 패치마다 바뀝니다. 레이드 표는 `src/lib/raids.ts`, 젬 가공 확률은 `src/lib/gem.ts`, 기본 할 일은 `src/lib/tasks.ts`에 있습니다.

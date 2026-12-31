@@ -1,0 +1,115 @@
+import { useSyncExternalStore } from 'react';
+import type { FetchedCharacter } from './api';
+import { GOLD_CHARACTERS, bestPicks, recommend, type Mode, type RaidId } from './raids';
+import { WEDNESDAY_TASKS, WEEKLY_TASKS, type Task } from './tasks';
+import { weekIndex } from './week';
+
+export interface Character extends FetchedCharacter {
+  /** 골드 획득 캐릭터(서버마다 6개) */
+  gold: boolean;
+  /** 골드 캐릭터가 아니어도 체크리스트에 표시 */
+  tracked: boolean;
+  manual?: boolean;
+}
+
+export type ListId = 'weekly' | 'wednesday';
+
+export interface Data {
+  characters: Character[];
+  server: string;
+  lastSearch: string;
+  fetchedAt: number | null;
+  mode: Mode;
+  tasks: Record<ListId, Task[]>;
+  week: number;
+  /** 횟수. 레이드 항목은 받은 골드를 저장한다. */
+  checks: Record<string, number>;
+}
+
+const KEY = 'loa-helper:v2';
+const API_KEY = 'loa-helper:api-key';
+
+const initial = (): Data => ({
+  characters: [], server: '', lastSearch: '', fetchedAt: null, mode: 'party',
+  tasks: { weekly: WEEKLY_TASKS, wednesday: WEDNESDAY_TASKS },
+  week: weekIndex(Date.now()), checks: {},
+});
+
+const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
+const write = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* 저장이 막힌 브라우저에서는 이번 방문 동안만 유지 */ } };
+
+function load(): Data {
+  try {
+    const raw = read(KEY);
+    if (raw) return { ...initial(), ...(JSON.parse(raw) as Partial<Data>) };
+  } catch { /* 깨진 데이터는 버린다 */ }
+  return initial();
+}
+
+const rollover = (d: Data): Data => {
+  const week = weekIndex(Date.now());
+  return d.week === week ? d : { ...d, week, checks: {} };
+};
+
+let data = rollover(load());
+const listeners = new Set<() => void>();
+const emit = () => listeners.forEach((l) => l());
+
+export function update(fn: (d: Data) => Data) {
+  const next = fn(rollover(data));
+  if (next === data) return;
+  data = next;
+  write(KEY, JSON.stringify(data));
+  emit();
+}
+export const checkWeek = () => update((d) => d);
+
+const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
+export const useData = () => useSyncExternalStore(subscribe, () => data);
+
+// 다른 탭에서 바꾼 내용을 따라간다.
+window.addEventListener('storage', (e) => { if (e.key === KEY) { data = rollover(load()); emit(); } });
+
+export const getApiKey = () => read(API_KEY) ?? '';
+export const setApiKey = (k: string) => { if (k) write(API_KEY, k); else { try { localStorage.removeItem(API_KEY); } catch { /* 무시 */ } } };
+
+export const rosterOf = (d: Data) => d.characters.filter((c) => c.server === d.server);
+export const listed = (d: Data) => rosterOf(d).filter((c) => c.gold || c.tracked);
+export const charKey = (c: Character) => `${c.server}/${c.name}`;
+
+/** 새로 불러온 목록에 기존 선택(골드, 표시, 직접 적은 전투력)을 이어 붙인다. */
+export function mergeRoster(old: Character[], fetched: FetchedCharacter[]): Character[] {
+  const prev = new Map(old.map((c) => [charKey(c), c]));
+  const next: Character[] = fetched.map((f) => {
+    const p = prev.get(`${f.server}/${f.name}`);
+    return { ...f, power: f.power ?? p?.power ?? null, gold: p?.gold ?? false, tracked: p?.tracked ?? false };
+  });
+  const names = new Set(next.map(charKey));
+  next.push(...old.filter((c) => c.manual && !names.has(charKey(c))));
+  // 처음 불러온 서버는 예상 골드가 높은 6캐릭터를 골드 캐릭터로 잡아 준다.
+  for (const server of new Set(next.map((c) => c.server))) {
+    const mine = next.filter((c) => c.server === server);
+    if (mine.some((c) => c.gold)) continue;
+    mine.filter((c) => (c.power ?? 0) > 0).sort((a, b) => (b.power ?? 0) - (a.power ?? 0)).slice(0, GOLD_CHARACTERS).forEach((c) => { c.gold = true; });
+  }
+  return next;
+}
+
+export const raidKey = (c: Character, raid: RaidId) => `raid|${charKey(c)}|${raid}`;
+
+/** 이번 주 레이드 계획: 이미 깬 레이드를 먼저 두고 남은 횟수를 추천으로 채운다. */
+export function plan(d: Data, c: Character) {
+  const all = bestPicks(c.power ?? 0, d.mode, c.gold).map((p) => ({ ...p, done: raidKey(c, p.tier.raid) in d.checks }));
+  const done = all.filter((p) => p.done);
+  return [...done, ...all.filter((p) => !p.done)].slice(0, Math.max(done.length, recommend(c.power ?? 0, d.mode, c.gold).length));
+}
+
+export const setCheck = (key: string, value: number | null) => update((d) => {
+  const checks = { ...d.checks };
+  if (value === null || value === 0) delete checks[key];
+  else checks[key] = value;
+  return { ...d, checks };
+});
+
+export const patchCharacter = (key: string, patch: Partial<Character>) =>
+  update((d) => ({ ...d, characters: d.characters.map((c) => (charKey(c) === key ? { ...c, ...patch } : c)) }));

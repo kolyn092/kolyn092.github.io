@@ -1,0 +1,95 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { advise, setTable, Solver, type GemState, type Goal } from './gem';
+import { bestPicks, nextTier, recommend } from './raids';
+import { nextReset, weekIndex } from './week';
+import { cleanKey, fetchRoster } from './api';
+
+const goal = (g: Partial<Goal>): Goal => ({ will: 1, point: 1, core: 2, total: 4, useful: 0, ...g });
+const hero = (o: Partial<GemState> = {}): GemState => ({ lv: [1, 1, 1, 1], useful: [false, false], left: 9, rerolls: 2, cost: 0, ...o });
+
+describe('젬 가공', () => {
+  it('네 개 묶음의 확률 합은 1, 주변 확률 합은 4', () => {
+    const t = setTable([11.65, 4.4, 1.75, 0.45, 3, 3.25, 3.25, 1.75]);
+    expect(t.prob.reduce((a, b) => a + b)).toBeCloseTo(1, 10);
+    expect(t.marginal.reduce((a, b) => a + b)).toBeCloseTo(4, 10);
+  });
+
+  it('영웅 젬 처음 상태의 확률이 공개 계산기(4/4 약 32%, 5/5 약 11%)와 맞는다', () => {
+    const p44 = new Solver(goal({ will: 4, point: 4 })).value(hero(), true);
+    const p55 = new Solver(goal({ will: 5, point: 5 })).value(hero(), true);
+    expect(p44).toBeCloseTo(0.32, 1.5);
+    expect(p55).toBeCloseTo(0.11, 1.5);
+  });
+
+  it('마지막 1회는 직접 계산과 같다', () => {
+    const s = hero({ lv: [4, 5, 1, 1], left: 1, rerolls: 0 });
+    const a = advise(s, [{ k: 'stat', stat: 0, d: 1 }, { k: 'stat', stat: 2, d: 1 }, { k: 'hold' }, { k: 'stat', stat: 1, d: -1 }], goal({ will: 5, point: 5 }), '영웅');
+    expect(a.process).toBe(0.25);
+    expect(a.best).toBe('process');
+  });
+
+  it('쓸모없는 항목만 뜨면 다시 보고, 목표를 이뤘으면 멈춘다', () => {
+    const bad = [{ k: 'hold' }, { k: 'stat', stat: 0, d: -1 }, { k: 'stat', stat: 1, d: -1 }, { k: 'change', which: 0 }] as const;
+    expect(advise(hero({ lv: [4, 4, 2, 2], left: 1, rerolls: 1 }), [...bad], goal({ core: 9 }), '영웅').best).toBe('reroll');
+    expect(advise(hero({ lv: [5, 4, 2, 2], left: 1, rerolls: 1 }), [...bad], goal({ core: 9 }), '영웅').best).toBe('finish');
+  });
+
+  it('첫 가공 전에는 다른 항목 보기를 권하지 않는다', () => {
+    expect(advise(hero(), [{ k: 'hold' }, { k: 'cost', d: 1 }, { k: 'change', which: 0 }, { k: 'change', which: 1 }], goal({ total: 16 }), '영웅').reroll).toBeNull();
+  });
+});
+
+describe('레이드 추천', () => {
+  it('기사 예시: 전투력 4,000이면 벨가르딘 하드와 성당 마스터', () => {
+    expect(recommend(4000, 'party', true).map((p) => [p.tier.raid, p.tier.level])).toEqual([['belgardin', '하드'], ['cathedral', '마스터']]);
+  });
+  it('골드 캐릭터가 아니면 귀속 골드가 많은 동료 모드를 고른다', () => {
+    const p = recommend(5700, 'party', false);
+    expect(p[0]).toMatchObject({ gold: 62000, mode: 'solo', tradable: 0 });
+  });
+  it('동료 모드에서는 나이트메어를 권하지 않는다', () => {
+    expect(bestPicks(9999, 'solo', true).some((p) => p.tier.level === '나이트메어')).toBe(false);
+  });
+  it('파티 모드에서 골드가 같으면 파티로 표시한다', () => {
+    expect(recommend(4000, 'party', true).every((p) => p.mode === 'party')).toBe(true);
+  });
+  it('경계값과 다음 난이도', () => {
+    expect(recommend(999, 'party', true)).toEqual([]);
+    expect(recommend(1000, 'party', true)).toHaveLength(1);
+    expect(nextTier(3400, 'party')?.power).toBe(3900);
+    expect(nextTier(9000, 'party')).toBeNull();
+  });
+});
+
+describe('주간 초기화', () => {
+  it('수요일 오전 6시(KST)에 바뀐다', () => {
+    const before = Date.parse('2026-12-30T05:59:59+09:00');
+    const at = Date.parse('2026-12-30T06:00:00+09:00');
+    expect(weekIndex(at)).toBe(weekIndex(before) + 1);
+    expect(nextReset(before)).toBe(at);
+    expect(weekIndex(Date.parse('2027-01-06T05:59:00+09:00'))).toBe(weekIndex(at));
+  });
+});
+
+describe('API', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it('키 앞뒤 정리', () => expect(cleanKey(' bearer abc.def\n')).toBe('abc.def'));
+  it('원정대와 프로필을 합친다', async () => {
+    vi.stubGlobal('fetch', async (url: string) => {
+      const u = decodeURIComponent(url);
+      const body = u.endsWith('/siblings')
+        ? [{ CharacterName: '나', ServerName: '루페온', CharacterClassName: '바드', ItemAvgLevel: '1,740.00' }, { CharacterName: '너', ServerName: '카단', CharacterClassName: '도화가', ItemAvgLevel: '1,750.00' }]
+        : u.includes('/나/') ? { CombatPower: '4,012.33' } : null;
+      return new Response(JSON.stringify(body));
+    });
+    const r = await fetchRoster('나', 'k');
+    expect(r.server).toBe('루페온');
+    expect(r.list.map((c) => [c.name, c.power])).toEqual([['너', null], ['나', 4012.33]]);
+  });
+  it('없는 캐릭터와 잘못된 키', async () => {
+    vi.stubGlobal('fetch', async () => new Response('null'));
+    await expect(fetchRoster('x', 'k')).rejects.toThrow('찾지 못했습니다');
+    vi.stubGlobal('fetch', async () => new Response('{}', { status: 401 }));
+    await expect(fetchRoster('x', 'k')).rejects.toThrow('API 키');
+  });
+});
