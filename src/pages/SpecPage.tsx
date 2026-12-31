@@ -10,6 +10,8 @@ const ACC_ORDER = ['목걸이', '귀걸이', '반지', '팔찌', '인장', '성�
 const rankOf = (order: string[], slot: string) => { const i = order.findIndex((s) => slot.includes(s)); return i < 0 ? order.length : i; };
 const isAcc = (x: Gear) => rankOf(ACC_ORDER, x.slot) < ACC_ORDER.length;
 
+type Tab = '장비' | '스킬' | '원정대';
+
 /** 탭을 오가도 보던 캐릭터를 기억한다. */
 let lastName = '';
 
@@ -20,7 +22,11 @@ export function SpecPage() {
   const [entry, setEntry] = useState<{ at: number; spec: Spec } | null>(null);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
+  const [tab, setTab] = useState<Tab>('장비');
+  /** 원정대 탭에서 캐릭터를 고르면 직전에 보던 탭으로 돌아간다. */
+  const back = useRef<Tab>('장비');
   const turn = useRef(0);
+  const openTab = (t: Tab) => { if (t !== '원정대') back.current = t; setTab(t); };
 
   /** 여러 번 눌러도 마지막에 고른 캐릭터만 보여 준다. */
   async function load(name: string, key: string, fresh: boolean) {
@@ -29,7 +35,7 @@ export function SpecPage() {
     setError('');
     try {
       const r = await fetchSpec(name, key, fresh);
-      if (mine === turn.current) { setEntry(r); lastName = r.spec.name; }
+      if (mine === turn.current) { setEntry(r); lastName = r.spec.name; setTab(back.current); }
     } finally {
       if (mine === turn.current) setBusy('');
     }
@@ -41,23 +47,32 @@ export function SpecPage() {
   useEffect(() => { if (first && getApiKey()) show(first); }, []);
 
   const spec = entry?.spec;
+  const picker = (
+    <section className="card roster"><h2>내 원정대</h2>
+      {roster.length === 0
+        ? <p className="muted"><a href="#/raids">이번주 어디를 갈까</a>에서 원정대를 불러오면 내 캐릭터를 여기서 고를 수 있습니다.</p>
+        : <ul>{roster.map((c) => (
+            <li key={charKey(c)}><button type="button" aria-pressed={(busy || spec?.name) === c.name} onClick={() => show(c.name)}>
+              <span><b>{c.name}</b><small>{c.cls}</small></span>
+              <span className="end"><b>전투력 {c.power === null ? '-' : g(c.power)}</b><small>아이템 레벨 {g(c.itemLevel)}</small></span>
+            </button></li>
+          ))}</ul>}
+    </section>
+  );
   return (
     <>
       <h1>원정대</h1>
       <SearchForm key={entry?.spec.name} initial={entry?.spec.name ?? first} action="스펙 보기" busy={busy && '불러오는 중'} onSearch={(n, k) => load(n, k, true)} />
       {error && <p className="error" role="alert">{error}</p>}
-      {roster.length > 0
-        ? <div className="chips" role="group" aria-label="내 원정대">{roster.map((c) => (
-            <button type="button" key={charKey(c)} aria-pressed={(busy || spec?.name) === c.name} onClick={() => show(c.name)}>{c.name}{c.power !== null && <small>{g(c.power)}</small>}</button>
-          ))}</div>
-        : <p className="hint"><a href="#/raids">이번주 어디를 갈까</a>에서 원정대를 불러오면 내 캐릭터를 여기서 바로 고를 수 있습니다.</p>}
-      {spec ? <SpecView spec={spec} at={entry!.at} /> : !busy && !error && <p className="empty">캐릭터명을 검색하면 전투력, 각인, 장비, 보석, 아크 패시브, 아크 그리드가 나옵니다.</p>}
+      {spec ? <SpecView spec={spec} at={entry!.at} tab={tab} onTab={openTab} roster={picker} /> : !busy && <>
+        {!error && <p className="empty">캐릭터명을 검색하면 전투력, 각인, 장비, 보석, 아크 패시브, 아크 그리드가 나옵니다.</p>}
+        {roster.length > 0 && picker}
+      </>}
     </>
   );
 }
 
-function SpecView({ spec: s, at }: { spec: Spec; at: number }) {
-  const [tab, setTab] = useState<'장비' | '스킬'>('장비');
+function SpecView({ spec: s, at, tab, onTab, roster }: { spec: Spec; at: number; tab: Tab; onTab: (t: Tab) => void; roster: React.ReactNode }) {
   const stat = (name: string) => s.stats.find((x) => x.name === name)?.value;
   const rest = s.stats.filter((x) => !MAIN_STATS.includes(x.name));
   const gear = s.gear.filter((x) => !isAcc(x)).sort((a, b) => rankOf(GEAR_ORDER, a.slot) - rankOf(GEAR_ORDER, b.slot));
@@ -95,11 +110,11 @@ function SpecView({ spec: s, at }: { spec: Spec; at: number }) {
         </div>
       </header>
 
-      <div className="tabs" role="group" aria-label="보여줄 정보">{(['장비', '스킬'] as const).map((x) => (
-        <button type="button" key={x} aria-pressed={tab === x} onClick={() => setTab(x)}>{x}</button>
+      <div className="tabs" role="group" aria-label="보여줄 정보">{(['장비', '스킬', '원정대'] as const).map((x) => (
+        <button type="button" key={x} aria-pressed={tab === x} onClick={() => onTab(x)}>{x}</button>
       ))}</div>
 
-      {tab === '스킬' ? (
+      {tab === '원정대' ? roster : tab === '스킬' ? (
         <section className="card"><div className="skhead"><h2>스킬{s.skillPoints && <small>스킬 포인트 {s.skillPoints.used} / {s.skillPoints.total}</small>}</h2>
           {/* 공식 홈페이지는 다른 사이트의 요청을 막아 코드를 직접 받아올 수 없다. */}
           <a className="codelink" href={`https://lostark.game.onstove.com/Profile/Character/${encodeURIComponent(s.name)}`} target="_blank" rel="noreferrer">스킬 코드 복사하러 가기</a>
