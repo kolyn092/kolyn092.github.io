@@ -7,8 +7,12 @@ import { dropExpired, periods, type Periods, type Reset } from './week';
 export interface Character extends FetchedCharacter {
   /** 골드 획득 캐릭터(서버마다 6개) */
   gold: boolean;
-  /** 골드 캐릭터가 아니어도 체크리스트에 표시 */
+  /** 예전 버전의 '체크리스트에도 표시'. inChecklist를 고르기 전까지만 쓴다. */
   tracked: boolean;
+  /** 원정대 화면에 표시. 고른 적이 없으면 표시한다. */
+  inRoster?: boolean;
+  /** 체크리스트에 표시. 고른 적이 없으면 골드 캐릭터만 표시한다. */
+  inChecklist?: boolean;
   manual?: boolean;
 }
 
@@ -96,7 +100,8 @@ export const getApiKey = () => read(API_KEY) ?? '';
 export const setApiKey = (k: string) => { if (k) write(API_KEY, k); else { try { localStorage.removeItem(API_KEY); } catch { /* 무시 */ } } };
 
 export const rosterOf = (d: Data) => d.characters.filter((c) => c.server === d.server);
-export const listed = (d: Data) => rosterOf(d).filter((c) => c.gold || c.tracked);
+export const shownInRoster = (c: Character) => c.inRoster ?? true;
+export const shownInChecklist = (c: Character) => c.inChecklist ?? (c.gold || c.tracked);
 export const charKey = (c: Character) => `${c.server}/${c.name}`;
 
 /** 새로 불러온 목록에 기존 선택(골드, 표시, 직접 적은 전투력)을 이어 붙인다. */
@@ -104,7 +109,7 @@ export function mergeRoster(old: Character[], fetched: FetchedCharacter[]): Char
   const prev = new Map(old.map((c) => [charKey(c), c]));
   const next: Character[] = fetched.map((f) => {
     const p = prev.get(`${f.server}/${f.name}`);
-    return { ...f, power: f.power ?? p?.power ?? null, gold: p?.gold ?? false, tracked: p?.tracked ?? false };
+    return { ...f, power: f.power ?? p?.power ?? null, gold: p?.gold ?? false, tracked: p?.tracked ?? false, inRoster: p?.inRoster, inChecklist: p?.inChecklist };
   });
   const names = new Set(next.map(charKey));
   next.push(...old.filter((c) => c.manual && !names.has(charKey(c))));

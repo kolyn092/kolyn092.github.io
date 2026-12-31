@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { ApiError, cleanKey, fetchRoster } from '../lib/api';
 import { GOLD_CHARACTERS, RAID_NAMES, bestPicks, nextTier, recommend, type Mode } from '../lib/raids';
-import { charKey, getApiKey, mergeRoster, patchCharacter, rosterOf, setApiKey, update, useData, type Character } from '../lib/store';
+import { charKey, getApiKey, mergeRoster, patchCharacter, rosterOf, setApiKey, shownInRoster, update, useData, type Character } from '../lib/store';
+import { CharacterPicker } from './CharacterPicker';
 
 const g = (n: number) => n.toLocaleString('ko-KR');
 
@@ -16,7 +17,7 @@ export function RosterPage() {
   const roster = rosterOf(d);
   const servers = [...new Set(d.characters.map((c) => c.server))];
   const goldCount = roster.filter((c) => c.gold).length;
-  const sorted = [...roster].sort((a, b) => Number(b.gold) - Number(a.gold) || (b.power ?? -1) - (a.power ?? -1) || b.itemLevel - a.itemLevel);
+  const sorted = roster.filter(shownInRoster).sort((a, b) => Number(b.gold) - Number(a.gold) || (b.power ?? -1) - (a.power ?? -1) || b.itemLevel - a.itemLevel);
   const totals = roster.filter((c) => c.gold).flatMap((c) => recommend(c.power ?? 0, d.mode, true));
 
   async function search(e: FormEvent) {
@@ -76,8 +77,9 @@ export function RosterPage() {
         )}
       </div>
 
+      <CharacterPicker field="inRoster" isShown={shownInRoster} />
       {sorted.length === 0
-        ? <p className="empty">캐릭터명으로 원정대를 불러오면 캐릭터마다 갈 수 있는 레이드가 여기에 나옵니다. API 키가 없으면 아래에서 직접 추가하세요.</p>
+        ? <p className="empty">{roster.length > 0 ? '위에서 보여줄 캐릭터를 선택하세요.' : '캐릭터명으로 원정대를 불러오면 캐릭터마다 갈 수 있는 레이드가 여기에 나옵니다. API 키가 없으면 아래에서 직접 추가하세요.'}</p>
         : <ul className="roster">{sorted.map((c) => <Row key={charKey(c)} c={c} mode={d.mode} goldFull={goldCount >= GOLD_CHARACTERS} />)}</ul>}
       <AddCharacter />
     </>
@@ -127,9 +129,6 @@ function Row({ c, mode, goldFull }: { c: Character; mode: Mode; goldFull: boolea
             ))}</tbody>
           </table>
           {next && <p>전투력 {g(Math.ceil((next.power - power) * 100) / 100)}을 더 올리면 <b>{RAID_NAMES[next.raid]} {next.level}</b>에 갈 수 있습니다 (기준 {g(next.power)}).</p>}
-          {!c.gold && (
-            <label><input type="checkbox" checked={c.tracked} onChange={(e) => patchCharacter(k, { tracked: e.target.checked })} />체크리스트에도 표시</label>
-          )}
           {c.manual && <button type="button" onClick={() => update((x) => ({ ...x, characters: x.characters.filter((y) => charKey(y) !== k) }))}>캐릭터 삭제</button>}
         </div>
       )}
