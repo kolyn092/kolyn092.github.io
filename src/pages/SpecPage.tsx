@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { fetchSpec, sumOptions, type Gear, type Option, type Section, type Spec } from '../lib/spec';
-import { charKey, getApiKey, rosterOf, shownInRoster, useData } from '../lib/store';
+import { fetchSpec, sumOptions, type Collectible, type Gear, type Option, type Progress, type Section, type Spec } from '../lib/spec';
+import { guideOf, searchLinks } from '../lib/guide';
+import { charKey, favKey, getApiKey, rosterOf, shownInRoster, toggleFavorite, useData } from '../lib/store';
 import { SearchForm, errorText } from './SearchForm';
 
 const g = (n: number) => n.toLocaleString('ko-KR');
@@ -10,7 +11,7 @@ const ACC_ORDER = ['목걸이', '귀걸이', '반지', '팔찌', '인장', '성�
 const rankOf = (order: string[], slot: string) => { const i = order.findIndex((s) => slot.includes(s)); return i < 0 ? order.length : i; };
 const isAcc = (x: Gear) => rankOf(ACC_ORDER, x.slot) < ACC_ORDER.length;
 
-type Tab = '장비' | '스킬' | '원정대';
+type Tab = '장비' | '스킬' | '내실' | '원정대';
 
 /** 탭을 오가도 보던 캐릭터를 기억한다. */
 let lastName = '';
@@ -108,11 +109,11 @@ function SpecView({ spec: s, at, tab, onTab, roster }: { spec: Spec; at: number;
         </div>
       </header>
 
-      <div className="tabs" role="group" aria-label="보여줄 정보">{(['장비', '스킬', '원정대'] as const).map((x) => (
+      <div className="tabs" role="group" aria-label="보여줄 정보">{(['장비', '스킬', '내실', '원정대'] as const).map((x) => (
         <button type="button" key={x} aria-pressed={tab === x} onClick={() => onTab(x)}>{x}</button>
       ))}</div>
 
-      {tab === '원정대' ? roster : tab === '스킬' ? (
+      {tab === '원정대' ? roster : tab === '내실' ? <Collectibles spec={s} /> : tab === '스킬' ? (
         <section className="card"><div className="skhead"><h2>스킬{s.skillPoints && <small>스킬 포인트 {s.skillPoints.used} / {s.skillPoints.total}</small>}</h2>
           {/* 공식 홈페이지는 다른 사이트의 요청을 막아 코드를 직접 받아올 수 없다. */}
           <a className="codelink" href={`https://lostark.game.onstove.com/Profile/Character/${encodeURIComponent(s.name)}`} target="_blank" rel="noreferrer">스킬 코드 복사하러 가기</a>
@@ -180,6 +181,105 @@ function SpecView({ spec: s, at, tab, onTab, roster }: { spec: Spec; at: number;
 
 /** 각인 슬롯은 7단계까지 올린다(공식 공지 13608). */
 const MAX_ENGRAVING = 7;
+
+const isDone = (x: { point: number; max: number }) => x.max > 0 && x.point >= x.max;
+
+/** 위에서 수집품을 고르면 아래에 획득 완료와 미획득 목록이 나온다. 처음에는 덜 모은 것부터 보여 준다. */
+function Collectibles({ spec: s }: { spec: Spec }) {
+  const [picked, setPicked] = useState('');
+  const c = s.collectibles.find((x) => x.name === picked) ?? s.collectibles.find((x) => !isDone(x)) ?? s.collectibles[0];
+  const { favorites } = useData();
+  const [open, setOpen] = useState<Item | null>(null);
+  /** 즐겨찾기 가운데 이 캐릭터가 아직 못 모은 것만 보여 준다. */
+  const wanted = s.collectibles.flatMap((x) => x.parts.filter((p) => !isDone(p) && favorites.includes(favKey(x.name, p.name))).map((part) => ({ kind: x.name, part })));
+  return <>
+    <section className="card collect"><h2>수집품{c && <small>{s.collectibles.length}종 중 {s.collectibles.filter(isDone).length}종 완료</small>}</h2>
+      {!c ? <None /> : <>
+        <ul className="kinds">{s.collectibles.map((x) => (
+          <li key={x.name}><button type="button" className={isDone(x) ? 'done' : ''} aria-pressed={x === c} onClick={() => setPicked(x.name)}>
+            <Img src={x.icon} /><small>{x.name}</small>
+            <span><b>{g(x.point)}</b> / <i><span className="sr">남은 개수 </span>{g(Math.max(0, x.max - x.point))}</i></span>
+          </button></li>
+        ))}</ul>
+        {wanted.length > 0 && <div className="wanted"><h3>즐겨찾기 <small>{wanted.length}개</small></h3>
+          <ul>{wanted.map((x) => <MissingRow key={favKey(x.kind, x.part.name)} item={x} fav showKind onOpen={setOpen} />)}</ul>
+        </div>}
+        <CollectList key={c.name} c={c} onOpen={setOpen} />
+      </>}
+    </section>
+    {open && <GuideDialog item={open} fav={favorites.includes(favKey(open.kind, open.part.name))} onClose={() => setOpen(null)} />}
+    {s.tendencies.length > 0 && <section className="card collect"><h2>성향</h2>
+      <ul className="tend">{s.tendencies.map((t) => <li key={t.name}><p><b>{t.name}</b><span>{g(t.point)}{t.max > 0 && <small> / {g(t.max)}</small>}</span></p><Bar x={t} /></li>)}</ul>
+    </section>}
+  </>;
+}
+
+interface Item { kind: string; part: Progress }
+
+const Star = ({ item, fav }: { item: Item; fav: boolean }) => (
+  <button type="button" className="star" aria-pressed={fav} aria-label={`${item.part.name} 즐겨찾기`} onClick={() => toggleFavorite(favKey(item.kind, item.part.name))}>{fav ? '★' : '☆'}</button>
+);
+
+function MissingRow({ item, fav, showKind, onOpen }: { item: Item; fav: boolean; showKind?: boolean; onOpen: (x: Item) => void }) {
+  const { kind, part } = item;
+  return <li>
+    <Star item={item} fav={fav} />
+    <button type="button" className="name" aria-haspopup="dialog" onClick={() => onOpen(item)}>
+      <span>{part.name}</span>
+      {(showKind || part.max > 1) && <small>{showKind && kind}{showKind && part.max > 1 && ' '}{part.max > 1 && `${g(part.point)} / ${g(part.max)}`}</small>}
+    </button>
+  </li>;
+}
+
+function CollectList({ c, onOpen }: { c: Collectible; onOpen: (x: Item) => void }) {
+  const { favorites } = useData();
+  const isFav = (p: Progress) => favorites.includes(favKey(c.name, p.name));
+  const got = c.parts.filter(isDone);
+  /** 모코코 씨앗은 하나하나가 아니라 지역별로 온다. */
+  const unit = c.parts.some((x) => x.max > 1) ? '곳' : '개';
+  const left = c.parts.filter((x) => !isDone(x));
+  return (
+    <div className="parts" role="region" aria-label={c.name}>
+      <h3>{c.name}</h3>
+      <details className="got"><summary>획득 완료 <b>({got.length}{unit})</b></summary>
+        {got.length > 0 && <ul tabIndex={0}>{got.map((x, i) => <li key={i}><span>{x.name}</span>{x.max > 1 && <small>{g(x.point)} / {g(x.max)}</small>}</li>)}</ul>}
+      </details>
+      <div className="left"><p>미획득 <b>({left.length}{unit})</b>{left.length > 0 && <small>이름을 누르면 공략이 열립니다</small>}</p>
+        {left.length > 0
+          ? <ul>{left.map((x, i) => <MissingRow key={i} item={{ kind: c.name, part: x }} fav={isFav(x)} onOpen={onOpen} />)}</ul>
+          : <p className="alldone">{isDone(c) ? '모두 획득 완료!' : '정보 없음'}</p>}
+      </div>
+    </div>
+  );
+}
+
+function GuideDialog({ item, fav, onClose }: { item: Item; fav: boolean; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => { const d = ref.current; if (d && !d.open) d.showModal(); }, []);
+  const { kind, part } = item;
+  const guide = guideOf(kind, part.name);
+  const link = (url: string, label: string) => <a href={url} target="_blank" rel="noreferrer">{label}</a>;
+  return (
+    <dialog ref={ref} className="guide" aria-labelledby="guide-title" onClose={onClose} onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>
+      <div>
+        <header><p><small>{kind}</small><b id="guide-title">{part.name}</b>{part.max > 1 && <small>{g(part.point)} / {g(part.max)}</small>}</p>
+          <Star item={item} fav={fav} />
+          <button type="button" onClick={() => ref.current?.close()}>닫기</button></header>
+        <h3>획득 방법</h3>
+        {guide.how ? <p className="how">{guide.how}</p> : <p className="muted">정리된 공략을 아직 찾지 못했습니다. 아래에서 검색해 보세요.</p>}
+        {guide.sources.length > 0 && <>
+          <h3>출처</h3>
+          <ul>{guide.sources.map((x) => <li key={x.url}>{link(x.url, x.title)}<small>{x.when}</small></li>)}</ul>
+          <p className="muted">글이 쓰인 뒤 게임이 바뀌어 지금과 다를 수 있습니다.</p>
+        </>}
+        <h3>검색해서 보기</h3>
+        <p className="find">{searchLinks(kind, part.name).map((x) => <span key={x.label}>{link(x.url, x.label)}</span>)}</p>
+      </div>
+    </dialog>
+  );
+}
+
+const Bar = ({ x }: { x: { point: number; max: number } }) => <span className={isDone(x) ? 'bar full' : 'bar'} aria-hidden="true"><i style={{ width: `${x.max > 0 ? Math.min(100, (x.point / x.max) * 100) : 0}%` }} /></span>;
 
 const None = () => <p className="muted">정보 없음</p>;
 

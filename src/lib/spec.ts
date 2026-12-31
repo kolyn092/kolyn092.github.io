@@ -6,6 +6,8 @@ export interface Section { title: string; lines: string[] }
 export interface Option { name: string; value: number; percent: boolean; rank: Rank }
 export type Rank = '최상' | '상' | '중' | '하' | '최하';
 export interface Gear { slot: string; name: string; grade: string; icon: string; itemLevel: string; enhance: number; enchant: number; polish: number | null; ella: number; infused: Option[]; polished: Option[]; detail: Section[] }
+export interface Progress { name: string; point: number; max: number }
+export interface Collectible extends Progress { icon: string; parts: Progress[] }
 /** slot은 한 단계 안에서 고른 번호(1부터)다. */
 export interface Tripod { name: string; icon: string; tier: number; slot: number; text: string }
 export interface Gem { kind: '피해' | '가속'; level: number; grade: string; skill: string; icon: string }
@@ -23,6 +25,8 @@ export interface Spec {
   grid: { name: string; icon: string; grade: string; point: number; active: number; gems: number; detail: Section[] }[];
   gridEffects: { name: string; level: number; text: string }[];
   skills: { name: string; icon: string; level: number; type: string; tripods: Tripod[]; detail: Section[] }[];
+  collectibles: Collectible[];
+  tendencies: Progress[];
   skillPoints: { used: number; total: number } | null;
 }
 
@@ -103,6 +107,8 @@ const allText = (d: Section[]) => d.flatMap((s) => [s.title, ...s.lines]).join('
 const flat = (d: Section[]) => d.flatMap((s) => s.lines).join('\n');
 const itemLevelOf = (d: Section[]) => /아이템 레벨\s*([\d,.]*\d)/.exec(flat(d))?.[1] ?? '';
 
+const progress = (name: unknown, v: Record<string, unknown>): Progress => ({ name: plain(str(name)).trim(), point: int(v.Point), max: int(v.MaxPoint) });
+
 export function toSpec(raw: Raw): Spec | null {
   const p = obj(raw.ArmoryProfile);
   if (!p.CharacterName) return null;
@@ -134,6 +140,8 @@ export function toSpec(raw: Raw): Spec | null {
     }),
     grid: list(grid.Slots).map((s) => ({ name: plain(str(s.Name)), icon: str(s.Icon), grade: str(s.Grade), point: int(s.Point), active: list(s.Gems).filter((x) => x.IsActive).length, gems: list(s.Gems).length, detail: tooltip(s.Tooltip) })),
     gridEffects: list(grid.Effects).map((e) => ({ name: str(e.Name), level: int(e.Level), text: flat(tooltip(e.Tooltip)) })),
+    collectibles: list(raw.Collectibles).map((c) => ({ ...progress(c.Type, c), icon: str(c.Icon), parts: list(c.CollectiblePoints).map((x) => progress(x.PointName, x)) })),
+    tendencies: list(p.Tendencies).map((t) => progress(t.Type, t)),
     skillPoints: int(p.TotalSkillPoint) > 0 ? { used: int(p.UsingSkillPoint), total: int(p.TotalSkillPoint) } : null,
     skills: skills.map((s) => ({ name: str(s.Name), icon: str(s.Icon), level: int(s.Level), type: str(s.Type), tripods: list(s.Tripods).filter((t) => t.IsSelected).sort((a, b) => int(a.Tier) - int(b.Tier)).map((t) => ({ name: str(t.Name), icon: str(t.Icon), tier: int(t.Tier), slot: int(t.Slot), text: plain(str(t.Tooltip)) })), detail: tooltip(s.Tooltip), gem: !!(s.DamageGem || s.HasteGem) }))
       .filter((s) => s.level > 1 || s.tripods.length > 0 || s.gem).sort((a, b) => b.level - a.level)

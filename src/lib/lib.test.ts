@@ -1,3 +1,4 @@
+import { guideOf, searchLinks } from './guide';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { advise, setTable, Solver, type GemState, type Goal } from './gem';
 import { bestPicks, nextTier, recommend, keepDone } from './raids';
@@ -184,8 +185,34 @@ describe('캐릭터 스펙', () => {
     expect(s.gear.map((x) => x.polish)).toEqual([1, null]);
     expect(sumOptions(s.gear)[0]).toEqual({ name: '스킬 위력', value: 2.17, percent: true });
   });
+  it('수집품과 성향을 읽는다', () => {
+    const s = toSpec({
+      ArmoryProfile: { CharacterName: '나', Tendencies: [{ Type: '지성', Point: 700, MaxPoint: 1000 }] },
+      Collectibles: [{ Type: '섬의 마음', Icon: 'https://x/i.png', Point: 1, MaxPoint: 2, CollectiblePoints: [{ PointName: '하모니 섬의 마음\r\n', Point: 1, MaxPoint: 1 }, { PointName: '두키 섬의 마음', Point: 0, MaxPoint: 1 }] }],
+    })!;
+    expect(s.collectibles).toEqual([{ name: '섬의 마음', icon: 'https://x/i.png', point: 1, max: 2, parts: [{ name: '하모니 섬의 마음', point: 1, max: 1 }, { name: '두키 섬의 마음', point: 0, max: 1 }] }]);
+    expect(s.tendencies).toEqual([{ name: '지성', point: 700, max: 1000 }]);
+  });
   it('비어 있는 응답을 견딘다', () => {
     expect(toSpec({ ArmoryProfile: null })).toBeNull();
     expect(toSpec({ ArmoryProfile: { CharacterName: '나' }, ArmoryEquipment: null, ArkGrid: null })?.gear).toEqual([]);
+  });
+});
+
+describe('수집품 공략', () => {
+  it('이름 표기가 달라도 획득 방법을 찾는다', () => {
+    expect(guideOf('섬의 마음', '갈망의 섬의 마음').how).toContain('세티노');
+    expect(guideOf('섬의 마음', '두키 섬의 마음').how).toContain('두키 왕');
+    expect(guideOf('항해 모험물', '모험물 : 유령 가오리').how).toContain('난파선');
+    expect(guideOf('항해 모험물', '모험물 : 크레바스').how).toContain('샐리');
+    expect(guideOf('거인의 심장', '열네 번째 거인의 심장').how).toContain('니나브');
+    expect(guideOf('위대한 미술품', '위대한 미술품 #58').how).toContain('35층');
+    expect(guideOf('생명의 숨결', '블랙킵 생명의 숨결#2').how).toContain('히든');
+    expect(guideOf('모코코 씨앗', '욘').sources[0]?.url).toContain('138849');
+  });
+  it('자료가 없으면 지어내지 않고 검색만 준다', () => {
+    expect(guideOf('섬의 마음', '우르누잔의 섬의 마음')).toEqual({ how: null, sources: [] });
+    expect(guideOf('위대한 미술품', '위대한 미술품 #60').how).toBeNull();
+    expect(searchLinks('모코코 씨앗', '욘')[0]?.url).toContain(encodeURIComponent('욘 모코코 씨앗'));
   });
 });
