@@ -103,8 +103,8 @@ function Row({ c, mode, goldFull }: { c: Character; mode: Mode; goldFull: boolea
       </label>
       <div className="picks">
         {picks.map((p) => (
-          <div key={p.tier.raid} className={`pick ${p.tier.level === '나이트메어' ? 'nm' : ''}`}>
-            <b>{RAID_NAMES[p.tier.raid]} {p.tier.level}</b>
+          <div key={p.tier.raid} className="pick">
+            <b>{RAID_NAMES[p.tier.raid]} <span className={`lv-${p.tier.level}`}>{p.tier.level}</span></b>
             <span>{p.mode === 'solo' ? '동료' : '파티'} · {g(p.gold)}G</span>
           </div>
         ))}

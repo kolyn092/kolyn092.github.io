@@ -50,7 +50,7 @@ export function ChecklistPage({ list }: { list: ListId }) {
                       {list === 'weekly' && <td className="raids">{plans[i].picks.map((p) => (
                         <label key={p.tier.raid} className={p.done ? 'done' : ''}>
                           <input type="checkbox" checked={p.done} onChange={(e) => setCheck(raidKey(c, p.tier.raid), e.target.checked ? p.gold : null)} />
-                          {RAID_NAMES[p.tier.raid]} {p.tier.level}
+                          <span>{RAID_NAMES[p.tier.raid]} <b className={`lv-${p.tier.level}`}>{p.tier.level}</b></span>
                         </label>
                       ))}{plans[i].picks.length === 0 && <span className="muted">갈 수 있는 레이드 없음</span>}</td>}
                       {perChar.map((t) => <td key={t.id}><Check t={t} k={keyOf(t, c)} n={d.checks[keyOf(t, c)] ?? 0} name={`${c.name} ${t.label}`} /></td>)}
